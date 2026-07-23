@@ -1,0 +1,140 @@
+/* Ranata OS — Waybar Style (Catppuccin Mocha) */
+/* Path: ~/.config/waybar/style.css */
+
+* {
+  font-family: "JetBrains Mono Nerd Font", "Noto Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+}
+
+window#waybar {
+  background: rgba(30, 30, 46, 0.85);
+  border-radius: 12px;
+  border: 1px solid rgba(69, 71, 90, 0.5);
+  color: #cdd6f4;
+}
+
+#workspaces {
+  margin: 0 4px;
+}
+
+#workspaces button {
+  padding: 0 6px;
+  margin: 3px 2px;
+  color: #6c7086;
+  background: transparent;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+#workspaces button.active {
+  color: #1e1e2e;
+  background: #cba6f7;
+  min-width: 24px;
+}
+
+#workspaces button:hover {
+  color: #cdd6f4;
+  background: #45475a;
+}
+
+#workspaces button.urgent {
+  color: #1e1e2e;
+  background: #f38ba8;
+}
+
+#custom-logo {
+  color: #cba6f7;
+  font-weight: 900;
+  font-size: 14px;
+  padding: 0 12px;
+  margin-right: 4px;
+  letter-spacing: 2px;
+}
+
+#clock {
+  color: #cdd6f4;
+  font-weight: 700;
+  padding: 0 8px;
+}
+
+#network {
+  color: #89b4fa;
+  padding: 0 10px;
+}
+
+#bluetooth {
+  color: #89dceb;
+  padding: 0 10px;
+}
+
+#pulseaudio {
+  color: #a6e3a1;
+  padding: 0 10px;
+}
+
+#pulseaudio.muted {
+  color: #6c7086;
+}
+
+#cpu {
+  color: #fab387;
+  padding: 0 8px;
+}
+
+#memory {
+  color: #f9e2af;
+  padding: 0 8px;
+}
+
+#battery {
+  color: #a6e3a1;
+  padding: 0 10px;
+}
+
+#battery.warning {
+  color: #f9e2af;
+}
+
+#battery.critical {
+  color: #f38ba8;
+}
+
+#battery.charging {
+  color: #a6e3a1;
+}
+
+#custom-power {
+  color: #f38ba8;
+  font-size: 16px;
+  padding: 0 12px;
+  margin-left: 4px;
+}
+
+#tray {
+  margin: 0 6px;
+}
+
+#tray > .passive {
+  -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+  -gtk-icon-effect: highlight;
+  background: #f38ba8;
+}
+
+tooltip {
+  background: #1e1e2e;
+  border: 1px solid #45475a;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+tooltip label {
+  color: #cdd6f4;
+  font-size: 12px;
+}

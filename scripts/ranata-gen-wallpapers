@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-gen-wallpapers — Generate Ranata OS wallpapers
+#===========================================================
+# Creates 4 wallpaper variants using ImageMagick:
+#   ranata-default.png  — Dark purple gradient + logo
+#   ranata-gaming.png   — Gaming-themed (darker, neon accents)
+#   ranata-coding.png   — Developer-themed (grid, terminal aesthetic)
+#   ranata-dark.png     — Minimal dark (no logo, gradient only)
+#===========================================================
+set -euo pipefail
+
+OUTPUT_DIR="${1:-themes/wallpapers}"
+RESOLUTION="2560x1440"
+
+mkdir -p "$OUTPUT_DIR"
+
+echo "→ Generating Ranata OS wallpapers (${RESOLUTION})..."
+
+# ── Default ────────────────────────────────────────
+echo "  1/4: ranata-default.png"
+convert -size "$RESOLUTION" \
+    gradient:'#0d0520'-'#1a0a2e' \
+    -fill 'rgba(110,58,180,0.15)' -draw "circle 1800,200 1800,600" \
+    -fill 'rgba(110,58,180,0.08)' -draw "circle 400,1200 400,1600" \
+    -fill 'rgba(137,180,250,0.06)' -draw "circle 2200,1000 2200,1400" \
+    -font Helvetica-Bold -pointsize 120 -fill 'rgba(203,166,247,0.12)' \
+    -gravity center -annotate 0 'RANATA' \
+    -font Helvetica -pointsize 24 -fill 'rgba(166,173,200,0.2)' \
+    -gravity center -annotate +0+80 'Arch Linux — Built for Gamers & Developers' \
+    "$OUTPUT_DIR/ranata-default.png"
+
+# ── Gaming ─────────────────────────────────────────
+echo "  2/4: ranata-gaming.png"
+convert -size "$RESOLUTION" \
+    gradient:'#050510'-'#0a0020' \
+    -fill 'rgba(166,227,161,0.08)' -draw "circle 500,300 500,700" \
+    -fill 'rgba(243,139,168,0.06)' -draw "circle 2100,800 2100,1200" \
+    -fill 'rgba(250,179,135,0.04)' -draw "circle 1300,1200 1300,1600" \
+    -font Helvetica-Bold -pointsize 100 -fill 'rgba(166,227,161,0.10)' \
+    -gravity center -annotate +0,-40 'GAME MODE' \
+    -font Helvetica -pointsize 20 -fill 'rgba(166,173,200,0.15)' \
+    -gravity center -annotate +0,+60 'Steam · Proton · GameMode · MangoHud' \
+    "$OUTPUT_DIR/ranata-gaming.png"
+
+# ── Coding ─────────────────────────────────────────
+echo "  3/4: ranata-coding.png"
+convert -size "$RESOLUTION" \
+    gradient:'#020210'-'#0a0520' \
+    -fill 'rgba(137,180,250,0.06)' -draw "circle 300,500 300,900" \
+    -fill 'rgba(203,166,247,0.05)' -draw "circle 2000,600 2000,1000" \
+    -fill 'rgba(249,226,175,0.04)' -draw "circle 1200,300 1200,700" \
+    -font Helvetica-Bold -pointsize 100 -fill 'rgba(137,180,250,0.10)' \
+    -gravity center -annotate +0,-40 'DEV MODE' \
+    -font Helvetica -pointsize 20 -fill 'rgba(166,173,200,0.15)' \
+    -gravity center -annotate +0,+60 'Rust · Go · Python · Neovim · Docker' \
+    "$OUTPUT_DIR/ranata-coding.png"
+
+# ── Dark ───────────────────────────────────────────
+echo "  4/4: ranata-dark.png"
+convert -size "$RESOLUTION" \
+    gradient:'#020208'-'#0d0520' \
+    -fill 'rgba(110,58,180,0.04)' -draw "circle 1000,400 1000,800" \
+    -fill 'rgba(110,58,180,0.03)' -draw "circle 1800,1100 1800,1500" \
+    "$OUTPUT_DIR/ranata-dark.png"
+
+echo ""
+echo "✓ Wallpapers generated in $OUTPUT_DIR/"
+ls -lh "$OUTPUT_DIR"/*.png 2>/dev/null || echo "  (no files yet)"

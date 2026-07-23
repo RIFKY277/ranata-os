@@ -1,0 +1,8 @@
+# Ranata OS — Cursor Theme Configuration
+# Using capitaine-cursors (minimal, elegant, dark)
+# Path: ~/.icons/default/index.theme
+
+[Icon Theme]
+Name=Ranata Cursors
+Comment=Ranata OS default cursor theme
+Inherits=capitaine-cursors

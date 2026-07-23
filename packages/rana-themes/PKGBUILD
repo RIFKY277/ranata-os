@@ -1,0 +1,105 @@
+# Ranata OS — PKGBUILD for rana-themes meta package
+# Complete UI/UX theming: GTK, Qt, SDDM, Waybar, Wofi, Dunst, Plasma, Cursors
+
+pkgname=rana-themes
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Ranata OS theming — Catppuccin Mocha Mauve, dark purple, unified UI"
+arch=('x86_64')
+url="https://ranata.org"
+license=('GPL3')
+depends=(
+    # Theme engines
+    'catppuccin-gtk-theme-mocha'
+    'catppuccin-qt5ct'
+    'kvantum'
+    'kvantum-theme-catppuccin'
+    'papirus-icon-theme'
+    'capitaine-cursors'
+
+    # UI components
+    'waybar'
+    'wofi'
+    'dunst'
+    'hyprpaper'
+    'sddm'
+
+    # Fonts
+    'noto-fonts'
+    'ttf-jetbrains-mono'
+    'ttf-nerd-fonts-symbols'
+
+    # Wallpaper tools
+    'imagemagick'
+
+    # Plasma
+    'plasma-framework'
+    'breeze'
+)
+optdepends=(
+    'sddm-theme-sugar-candy: SDDM theme base'
+    'qt5ct: Qt5 theming'
+    'qt6ct: Qt6 theming'
+)
+source=(
+    "settings.ini"
+    "qt5ct.conf"
+    "sddm.conf"
+    "theme.conf"
+    "config.jsonc"
+    "style.css"
+    "dunstrc"
+    "hyprpaper.conf"
+    "ranata-dark.colors"
+    "index.theme"
+    "ranata-gen-wallpapers"
+)
+sha256sums=('SKIP')
+
+package() {
+    # GTK
+    install -Dm644 "$srcdir/settings.ini" "$pkgdir/etc/skel/.config/gtk-3.0/settings.ini"
+    install -Dm644 "$srcdir/settings.ini" "$pkgdir/etc/skel/.config/gtk-4.0/settings.ini"
+
+    # Qt
+    install -Dm644 "$srcdir/qt5ct.conf" "$pkgdir/etc/skel/.config/qt5ct/qt5ct.conf"
+    install -Dm644 "$srcdir/qt5ct.conf" "$pkgdir/etc/skel/.config/qt6ct/qt6ct.conf"
+
+    # SDDM
+    install -Dm644 "$srcdir/sddm.conf" "$pkgdir/etc/sddm.conf.d/ranata.conf"
+    install -Dm644 "$srcdir/theme.conf" "$pkgdir/usr/share/sddm/themes/ranata-sddm/theme.conf"
+
+    # Waybar
+    install -Dm644 "$srcdir/config.jsonc" "$pkgdir/etc/skel/.config/waybar/config.jsonc"
+    install -Dm644 "$srcdir/style.css" "$pkgdir/etc/skel/.config/waybar/style.css"
+
+    # Wofi
+    install -Dm644 "$srcdir/style.css" "$pkgdir/etc/skel/.config/wofi/style.css"
+
+    # Dunst
+    install -Dm644 "$srcdir/dunstrc" "$pkgdir/etc/skel/.config/dunst/dunstrc"
+
+    # Hyprpaper
+    install -Dm644 "$srcdir/hyprpaper.conf" "$pkgdir/etc/skel/.config/hypr/hyprpaper.conf"
+
+    # KDE Plasma
+    install -Dm644 "$srcdir/ranata-dark.colors" \
+        "$pkgdir/usr/share/color-schemes/RanataDark.colors"
+
+    # Cursor
+    install -Dm644 "$srcdir/index.theme" "$pkgdir/etc/skel/.icons/default/index.theme"
+    install -Dm644 "$srcdir/index.theme" "$pkgdir/usr/share/icons/default/index.theme"
+
+    # Wallpaper generator
+    install -Dm755 "$srcdir/ranata-gen-wallpapers" "$pkgdir/usr/local/bin/ranata-gen-wallpapers"
+
+    # Wallpaper output directory
+    install -dm755 "$pkgdir/usr/share/ranata/wallpapers"
+}
+
+post_install() {
+    echo ":: Ranata Themes installed!"
+    echo ":: Run 'ranata-gen-wallpapers' to generate wallpapers"
+    echo ":: Apply KDE theme: plasma-apply-colorscheme RanataDark"
+    echo ":: SDDM theme active after reboot"
+}
