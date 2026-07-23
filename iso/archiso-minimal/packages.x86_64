@@ -1,0 +1,112 @@
+#===========================================================
+# Ranata OS Minimal — Package List (Hyprland only, no KDE)
+#===========================================================
+# Base system
+base
+base-devel
+linux-cachyos
+linux-cachyos-headers
+linux-firmware
+cachyos-firmware
+
+# Kernel & hardware
+amd-ucode
+intel-ucode
+btrfs-progs
+dosfstools
+e2fsprogs
+exfatprogs
+ntfs-3g
+zram-generator
+
+# Boot & init
+systemd
+systemd-boot
+mkinitcpio
+plymouth
+cryptsetup
+
+# Networking
+networkmanager
+iwd
+bluez
+bluez-utils
+openssh
+wget
+curl
+
+# Shell & terminal
+zsh
+bash-completion
+kitty
+tmux
+starship
+
+# Utilities
+sudo
+nano
+vim
+neovim
+git
+rsync
+htop
+btop
+fastfetch
+ripgrep
+fd
+bat
+exa
+fzf
+jq
+unzip
+p7zip
+
+# Gaming core
+steam
+gamemode
+mangohud
+wine-staging
+vulkan-radeon
+vulkan-intel
+lib32-vulkan-radeon
+lib32-vulkan-intel
+mesa
+lib32-mesa
+nvidia-dkms
+nvidia-utils
+lib32-nvidia-utils
+
+# Desktop: Hyprland only
+hyprland
+hyprpaper
+hyprlock
+hypridle
+waybar
+wofi
+dunst
+xdg-desktop-portal-hyprland
+qt5-wayland
+qt6-wayland
+
+# Display manager
+sddm
+
+# Sound
+pipewire
+wireplumber
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+pavucontrol
+
+# Fonts
+noto-fonts
+noto-fonts-emoji
+ttf-jetbrains-mono
+ttf-nerd-fonts-symbols
+
+# Installer
+calamares
+
+# Rana tools
+rana-base

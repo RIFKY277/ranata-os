@@ -1,7 +1,7 @@
 # Ranata OS — Makefile
 # Build, test, CI, and release management
 
-.PHONY: help iso iso-docker clean test-qemu repo lint shellcheck \
+.PHONY: help iso iso-docker iso-minimal iso-minimal-docker clean test-qemu repo lint shellcheck \
         rana rana-build rana-test rana-release \
         release ci-check gen-assets gen-wallpapers all
 
@@ -10,11 +10,17 @@ help: ## Show this help
 		awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
 # ── ISO ────────────────────────────────────────────
-iso: ## Build ISO natively (requires Arch Linux + archiso)
-	./iso/build.sh --native
+iso: ## Build full ISO natively (Hyprland + KDE)
+	./iso/build.sh --native full
 
-iso-docker: ## Build ISO in Docker container (Ubuntu/Debian compatible)
-	./iso/build.sh --docker
+iso-docker: ## Build full ISO in Docker
+	./iso/build.sh --docker full
+
+iso-minimal: ## Build minimal ISO natively (Hyprland only)
+	./iso/build.sh --native minimal
+
+iso-minimal-docker: ## Build minimal ISO in Docker
+	./iso/build.sh --docker minimal
 
 test-qemu: ## Test ISO in QEMU (UEFI)
 	@ISO=$$(ls -t iso/out/*.iso 2>/dev/null | head -1); \

@@ -54,6 +54,24 @@ Ranata OS is an Arch Linux-based distribution optimized for **gaming** and **sof
 | Storage | 64 GB SSD | 256 GB NVMe |
 | Display | 1920×1080 @ 60 Hz | 2560×1440 @ 144 Hz+ |
 
+## ISO Variants
+
+| | Full | Minimal |
+|---|------|---------|
+| **Desktop** | Hyprland + KDE Plasma | Hyprland only |
+| **ISO size** | ~2.5 GB | ~1.0 GB |
+| **Install size** | ~15 GB | ~8 GB |
+| **RAM idle** | ~1.5 GB | ~800 MB |
+| **Target** | Daily driver + gaming + dev | Gaming-focused, lightweight |
+
+```bash
+# Build full
+make iso-docker
+
+# Build minimal
+make iso-minimal-docker
+```
+
 ## Installation
 
 1. Download ISO from [releases](https://github.com/ranata-os/ranata-os/releases)
