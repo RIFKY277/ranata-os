@@ -1,0 +1,43 @@
+[package]
+name = "rana"
+version = "0.1.0"
+edition = "2021"
+description = "Ranata OS Package Manager — fast, parallel, Rust-powered"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/ranata-os/ranata-os"
+
+[[bin]]
+name = "rana"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive", "color"] }
+indicatif = "0.17"
+console = "0.15"
+colored = "3"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", features = ["stream", "rustls-tls"], default-features = false }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+anyhow = "1"
+thiserror = "2"
+dirs = "5"
+regex = "1"
+rayon = "1"
+
+# libalpm backend (Arch Linux only — compile with --features alpm)
+[target.'cfg(target_os = "linux")'.dependencies]
+alpm = { version = "3", optional = true }
+
+[features]
+default = []
+alpm = ["dep:alpm"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
