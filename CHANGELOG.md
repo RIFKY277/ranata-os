@@ -3,6 +3,9 @@
 ## [0.1.0] — 2026-07-23 (Pioneer)
 
 ### Added
+- **ISO Variants:** Full (Hyprland+KDE), Minimal (Hyprland only), AI (AI/ML Workstation)
+- **AI Stack:** PyTorch, TensorFlow, CUDA, Ollama, Jupyter, Qdrant, LangChain, Transformers
+- **ranata-ai-setup:** 6-step AI workstation setup (GPU, Python, Ollama, Vector DB, Jupyter, AI coding)
 - **ISO Foundation:** archiso profile with Ranata branding, systemd-boot + syslinux
 - **System Optimization:** BBR, zram, zstd, btrfs subvolume layout, parallel boot
 - **rana Package Manager:** Rust CLI with 8 commands (install, remove, update, search, info, list, clean)

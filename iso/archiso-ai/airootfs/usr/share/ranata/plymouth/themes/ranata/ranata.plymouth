@@ -1,0 +1,11 @@
+# Ranata Plymouth Theme
+# Dark purple theme with spinning arc animation
+
+[Plymouth Theme]
+Name=Ranata
+Description=Ranata OS Boot Splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/ranata/plymouth/themes/ranata
+ScriptFile=/usr/share/ranata/plymouth/themes/ranata/ranata.script

@@ -1,0 +1,75 @@
+# Ranata AI — PKGBUILD for rana-ai meta package
+
+pkgname=rana-ai
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Ranata AI meta package — complete AI/ML workstation stack"
+arch=('x86_64')
+url="https://ranata.org"
+license=('GPL3')
+depends=(
+    # Python AI
+    'python' 'python-pip' 'python-pipx' 'python-uv'
+    'python-numpy' 'python-scipy' 'python-pandas'
+    'python-matplotlib' 'python-scikit-learn'
+
+    # Deep Learning
+    'python-pytorch' 'python-pytorch-cuda'
+    'python-tensorflow' 'python-tensorflow-cuda'
+    'python-jax' 'python-jaxlib-cuda'
+
+    # LLM
+    'python-transformers' 'python-diffusers'
+    'python-accelerate' 'python-peft'
+    'python-datasets' 'python-tokenizers'
+
+    # LangChain & RAG
+    'python-langchain' 'python-llama-index'
+    'python-chromadb' 'python-qdrant-client'
+
+    # MLOps
+    'python-mlflow' 'python-wandb'
+
+    # Notebook
+    'jupyter-notebook' 'jupyterlab'
+
+    # Inference
+    'ollama' 'llama.cpp'
+
+    # Vision
+    'python-opencv' 'python-torchvision'
+
+    # CUDA
+    'cuda' 'cudnn'
+
+    # Vector DB
+    'qdrant' 'redis'
+
+    # API
+    'python-fastapi' 'python-uvicorn' 'python-gradio' 'python-streamlit'
+
+    # Base
+    'rana-base'
+)
+optdepends=(
+    'nvidia-dkms: NVIDIA driver for CUDA'
+    'rocm-hip-sdk: AMD ROCm for GPU compute'
+    'python-optuna: Hyperparameter optimization'
+    'python-sentencepiece: Tokenizer'
+    'python-tiktoken: OpenAI tokenizer'
+    'python-xformers: Memory-efficient attention'
+    'python-bitsandbytes: Quantization'
+    'docker: For Open WebUI container'
+)
+source=("ranata-ai-setup")
+sha256sums=('SKIP')
+
+package() {
+    install -Dm755 "$srcdir/ranata-ai-setup" "$pkgdir/usr/local/bin/ranata-ai-setup"
+}
+
+post_install() {
+    echo ":: Ranata AI installed!"
+    echo ":: Run 'ranata-ai-setup' to complete AI workstation setup"
+    echo ":: Launch: jupyter lab, ollama run llama3.2, or open-webui"
+}

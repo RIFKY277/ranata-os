@@ -1,0 +1,173 @@
+#===========================================================
+# Ranata AI — Package List for AI/ML Workstation
+#===========================================================
+# Base system
+base
+base-devel
+linux-cachyos
+linux-cachyos-headers
+linux-firmware
+cachyos-firmware
+
+# Kernel & hardware
+amd-ucode
+intel-ucode
+btrfs-progs
+dosfstools
+e2fsprogs
+ntfs-3g
+zram-generator
+
+# Boot & init
+systemd
+systemd-boot
+mkinitcpio
+plymouth
+cryptsetup
+
+# Networking
+networkmanager
+iwd
+bluez
+bluez-utils
+openssh
+wget
+curl
+
+# Shell & terminal
+zsh
+bash-completion
+kitty
+tmux
+starship
+
+# Utilities
+sudo
+nano
+vim
+neovim
+git
+git-lfs
+rsync
+htop
+btop
+fastfetch
+ripgrep
+fd
+bat
+exa
+fzf
+jq
+unzip
+p7zip
+
+# Browser
+brave-bin
+
+# Desktop: Hyprland
+hyprland
+hyprpaper
+hyprlock
+hypridle
+waybar
+wofi
+dunst
+xdg-desktop-portal-hyprland
+qt5-wayland
+qt6-wayland
+
+# Display manager
+sddm
+
+# Sound
+pipewire
+wireplumber
+pipewire-pulse
+pipewire-alsa
+
+# Fonts
+noto-fonts
+noto-fonts-emoji
+ttf-jetbrains-mono
+ttf-nerd-fonts-symbols
+
+# ── AI/ML Stack ─────────────────────────────────
+# Python AI
+python
+python-pip
+python-pipx
+python-uv
+python-numpy
+python-scipy
+python-pandas
+python-matplotlib
+python-seaborn
+python-scikit-learn
+
+# Deep Learning
+python-pytorch
+python-pytorch-cuda
+python-tensorflow
+python-tensorflow-cuda
+python-jax
+python-jaxlib-cuda
+
+# LLM & Transformers
+python-transformers
+python-diffusers
+python-accelerate
+python-peft
+python-datasets
+python-tokenizers
+python-sentencepiece
+python-tiktoken
+
+# LangChain & RAG
+python-langchain
+python-llama-index
+python-chromadb
+python-qdrant-client
+
+# MLOps
+python-mlflow
+python-wandb
+python-optuna
+
+# Notebook
+jupyter-notebook
+jupyterlab
+python-ipykernel
+python-ipywidgets
+
+# Inference
+ollama
+llama.cpp
+python-openai
+python-gradio
+python-streamlit
+
+# Vision
+python-opencv
+python-pillow
+python-torchvision
+python-torchaudio
+
+# CUDA
+cuda
+cudnn
+
+# Vector DB
+qdrant
+python-redis
+
+# API
+httpie
+python-fastapi
+python-uvicorn
+
+# Installer
+calamares
+
+# Rana tools
+rana-base
+rana-ai

@@ -21,7 +21,7 @@ for arg in "$@"; do
         --native) MODE="--native" ;;
         --variant=*) VARIANT="${arg#*=}" ;;
         --variant) shift; VARIANT="${1:-full}" ;;
-        full|minimal) VARIANT="$arg" ;;
+        full|minimal|ai) VARIANT="$arg" ;;
     esac
 done
 
@@ -42,8 +42,16 @@ case "$VARIANT" in
         fi
         echo "→ Building Ranata OS MINIMAL (Hyprland only)"
         ;;
+    ai)
+        ISO_PROFILE="$PROJECT_ROOT/iso/archiso-ai"
+        if [ ! -d "$ISO_PROFILE/airootfs" ] || [ ! -f "$ISO_PROFILE/airootfs/etc/os-release" ]; then
+            echo "→ Copying airootfs from full profile..."
+            rsync -a "$PROJECT_ROOT/iso/archiso/airootfs/" "$ISO_PROFILE/airootfs/" 2>/dev/null || true
+        fi
+        echo "→ Building Ranata AI (AI/ML Workstation)"
+        ;;
     *)
-        echo "ERROR: Unknown variant '$VARIANT'. Use 'full' or 'minimal'."
+        echo "ERROR: Unknown variant '$VARIANT'. Use 'full', 'minimal', or 'ai'."
         exit 1
         ;;
 esac

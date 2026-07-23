@@ -1,0 +1,49 @@
+name: Build ISO (AI)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iso/**'
+      - 'packages/**'
+      - '.github/workflows/build-iso-ai.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm \
+            archiso base-devel git \
+            squashfs-tools libisoburn \
+            mtools dosfstools syslinux rsync
+
+      - uses: actions/checkout@v4
+
+      - name: Sync airootfs
+        run: |
+          [ ! -f iso/archiso-ai/airootfs/etc/os-release ] && \
+            cp -a iso/archiso/airootfs iso/archiso-ai/ || true
+
+      - name: Build ISO
+        run: |
+          mkdir -p iso/out/ai
+          mkarchiso -v -w /tmp/ranata-archiso -o iso/out/ai iso/archiso-ai
+
+      - name: Checksums
+        run: cd iso/out/ai && sha256sum *.iso > SHA256SUMS
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: ranata-ai-iso
+          path: iso/out/ai/*
+          retention-days: 7

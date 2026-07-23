@@ -1,7 +1,7 @@
 # Ranata OS — Makefile
 # Build, test, CI, and release management
 
-.PHONY: help iso iso-docker iso-minimal iso-minimal-docker clean test-qemu repo lint shellcheck \
+.PHONY: help iso iso-docker iso-minimal iso-minimal-docker iso-ai iso-ai-docker clean test-qemu repo lint shellcheck \
         rana rana-build rana-test rana-release \
         release ci-check gen-assets gen-wallpapers all
 
@@ -21,6 +21,12 @@ iso-minimal: ## Build minimal ISO natively (Hyprland only)
 
 iso-minimal-docker: ## Build minimal ISO in Docker
 	./iso/build.sh --docker minimal
+
+iso-ai: ## Build AI ISO natively (AI/ML workstation)
+	./iso/build.sh --native ai
+
+iso-ai-docker: ## Build AI ISO in Docker
+	./iso/build.sh --docker ai
 
 test-qemu: ## Test ISO in QEMU (UEFI)
 	@ISO=$$(ls -t iso/out/*.iso 2>/dev/null | head -1); \

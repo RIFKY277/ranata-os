@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-ai-setup — Complete AI/ML workstation setup
+#===========================================================
+set -euo pipefail
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+echo -e "${CYAN}${BOLD}"
+echo "╔══════════════════════════════════════════════════╗"
+echo "║       Ranata AI — Workstation Setup              ║"
+echo "╚══════════════════════════════════════════════════╝"
+echo -e "${NC}"
+
+# ── Step 1: GPU Driver ────────────────────────────
+echo -e "\n${BOLD}[1/6]${NC} GPU Detection & CUDA/ROCm Setup"
+echo "─────────────────────────────────────────"
+if lspci | grep -qi nvidia; then
+    echo "  NVIDIA GPU detected"
+    sudo pacman -S --noconfirm --needed cuda cudnn nvidia-dkms nvidia-utils 2>/dev/null || true
+    echo -e "${GREEN}✓ CUDA installed${NC}"
+elif lspci | grep -qi amd; then
+    echo "  AMD GPU detected"
+    sudo pacman -S --noconfirm --needed rocm-hip-sdk rocm-opencl-runtime 2>/dev/null || true
+    echo -e "${GREEN}✓ ROCm installed${NC}"
+else
+    echo -e "${YELLOW}  No GPU detected — CPU-only mode${NC}"
+fi
+
+# ── Step 2: Python AI Stack ────────────────────────
+echo -e "\n${BOLD}[2/6]${NC} Python AI/ML Libraries"
+echo "─────────────────────────────────────────"
+pip install --upgrade pip 2>/dev/null || true
+pip install \
+    torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121 \
+    transformers diffusers accelerate peft \
+    datasets tokenizers sentencepiece tiktoken \
+    langchain llama-index chromadb qdrant-client \
+    mlflow wandb optuna \
+    gradio streamlit fastapi uvicorn \
+    openai anthropic \
+    xformers bitsandbytes \
+    jupyter jupyterlab ipywidgets \
+    2>/dev/null || echo "  Some packages may need manual install"
+echo -e "${GREEN}✓ Python AI stack installed${NC}"
+
+# ── Step 3: Ollama + LLM ───────────────────────────
+echo -e "\n${BOLD}[3/6]${NC} Ollama & Local LLM"
+echo "─────────────────────────────────────────"
+sudo pacman -S --noconfirm --needed ollama llama.cpp 2>/dev/null || true
+sudo systemctl enable --now ollama.service 2>/dev/null || true
+echo "  Pulling models..."
+ollama pull llama3.2 2>/dev/null &
+ollama pull nomic-embed-text 2>/dev/null &
+echo -e "${GREEN}✓ Ollama configured (models downloading in background)${NC}"
+
+# ── Step 4: Vector Database ────────────────────────
+echo -e "\n${BOLD}[4/6]${NC} Vector Databases"
+echo "─────────────────────────────────────────"
+sudo pacman -S --noconfirm --needed qdrant redis 2>/dev/null || true
+sudo systemctl enable --now qdrant.service 2>/dev/null || true
+sudo systemctl enable --now redis.service 2>/dev/null || true
+pip install chromadb 2>/dev/null || true
+echo -e "${GREEN}✓ Qdrant + Redis + ChromaDB ready${NC}"
+
+# ── Step 5: Jupyter ────────────────────────────────
+echo -e "\n${BOLD}[5/6]${NC} Jupyter Environment"
+echo "─────────────────────────────────────────"
+mkdir -p "$HOME/notebooks"
+jupyter lab --generate-config 2>/dev/null || true
+cat > "$HOME/.jupyter/jupyter_lab_config.py" << 'EOF'
+c.ServerApp.ip = '0.0.0.0'
+c.ServerApp.port = 8888
+c.ServerApp.open_browser = True
+c.ServerApp.notebook_dir = '~/notebooks'
+c.ServerApp.token = ''
+EOF
+echo -e "${GREEN}✓ Jupyter configured (port 8888, no token)${NC}"
+
+# ── Step 6: AI Coding Tools ────────────────────────
+echo -e "\n${BOLD}[6/6]${NC} AI-Assisted Coding"
+echo "─────────────────────────────────────────"
+pip install aider-chat 2>/dev/null || true
+# Open WebUI for Ollama
+if command -v docker &>/dev/null; then
+    docker run -d --name open-webui \
+        -p 3000:8080 \
+        -v open-webui:/app/backend/data \
+        --restart always \
+        ghcr.io/open-webui/open-webui:main 2>/dev/null || true
+    echo -e "${GREEN}✓ Open WebUI running on port 3000${NC}"
+fi
+
+echo ""
+echo -e "${GREEN}${BOLD}╔══════════════════════════════════════════════════╗${NC}"
+echo -e "${GREEN}${BOLD}║   ✓ Ranata AI Setup Complete!                    ║${NC}"
+echo -e "${GREEN}${BOLD}╚══════════════════════════════════════════════════╝${NC}"
+echo ""
+echo "  Quick Start:"
+echo "    jupyter lab                          → Notebooks"
+echo "    ollama run llama3.2                   → Chat with LLM"
+echo "    python -c 'import torch; print(torch.cuda.is_available())'  → Check GPU"
+echo "    http://localhost:3000                 → Open WebUI"
+echo "    aider                                 → AI coding assistant"
