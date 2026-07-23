@@ -6,7 +6,7 @@
 export EDITOR="nvim"
 export VISUAL="nvim"
 export PAGER="less"
-export BROWSER="firefox"
+export BROWSER="brave"
 export TERMINAL="kitty"
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"

@@ -116,6 +116,10 @@ pipewire-alsa
 pipewire-jack
 pavucontrol
 
+# Browser
+brave-bin
+firefox
+
 # Fonts
 noto-fonts
 noto-fonts-cjk

@@ -24,6 +24,7 @@ depends=(
     'fastfetch'
 )
 optdepends=(
+    'brave-bin: Privacy-focused Chromium browser (default)'
     'steam: Gaming platform'
     'gamemode: Gaming performance optimization'
     'mangohud: Gaming performance overlay'

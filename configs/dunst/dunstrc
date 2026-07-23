@@ -34,7 +34,7 @@
   icon_path = /usr/share/icons/Papirus-Dark/48x48/status/:/usr/share/icons/Papirus-Dark/48x48/apps/
   sticky_history = yes
   history_length = 20
-  browser = firefox
+  browser = brave
   always_run_script = true
   title = Dunst
   class = Dunst

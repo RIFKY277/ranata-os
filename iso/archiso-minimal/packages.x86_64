@@ -99,6 +99,9 @@ pipewire-alsa
 pipewire-jack
 pavucontrol
 
+# Browser
+brave-bin
+
 # Fonts
 noto-fonts
 noto-fonts-emoji
