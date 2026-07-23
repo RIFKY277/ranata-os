@@ -1,0 +1,76 @@
+name: Build ISO
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iso/**'
+      - 'packages/**'
+      - 'configs/**'
+      - 'scripts/**'
+      - '.github/workflows/build-iso.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'ISO version tag'
+        required: false
+        default: 'dev'
+
+env:
+  ISO_NAME: ranata-os
+  ARTIFACT_DIR: iso/out
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm \
+            archiso \
+            base-devel \
+            git \
+            squashfs-tools \
+            libisoburn \
+            mtools \
+            dosfstools \
+            syslinux
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build ISO
+        run: |
+          mkdir -p iso/out
+          mkarchiso -v -w /tmp/ranata-archiso -o iso/out iso/archiso
+
+      - name: Generate checksums
+        run: |
+          cd iso/out
+          sha256sum *.iso > SHA256SUMS
+          md5sum *.iso > MD5SUMS
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ranata-os-iso
+          path: |
+            iso/out/*.iso
+            iso/out/SHA256SUMS
+            iso/out/MD5SUMS
+          retention-days: 7
+
+      - name: Upload checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: ranata-os-checksums
+          path: |
+            iso/out/SHA256SUMS
+            iso/out/MD5SUMS
+          retention-days: 30

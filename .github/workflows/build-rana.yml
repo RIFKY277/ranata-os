@@ -1,0 +1,69 @@
+name: Build rana
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'rana/**'
+      - '.github/workflows/build-rana.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rana/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('rana/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Check (cargo check)
+        run: cargo check --manifest-path rana/Cargo.toml
+
+      - name: Lint (cargo clippy)
+        run: cargo clippy --manifest-path rana/Cargo.toml -- -D warnings
+
+      - name: Format check (cargo fmt)
+        run: cargo fmt --manifest-path rana/Cargo.toml -- --check
+
+      - name: Build release
+        run: cargo build --release --manifest-path rana/Cargo.toml
+
+      - name: Strip binary
+        run: strip rana/target/release/rana
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: rana-${{ matrix.target }}
+          path: rana/target/release/rana
+          retention-days: 30
+
+  test:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run tests
+        run: cargo test --manifest-path rana/Cargo.toml

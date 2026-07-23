@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-iso:
+    uses: ./.github/workflows/build-iso.yml
+    secrets: inherit
+
+  build-rana:
+    uses: ./.github/workflows/build-rana.yml
+    secrets: inherit
+
+  create-release:
+    needs: [build-iso, build-rana]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: ranata-os-iso
+          path: artifacts/
+
+      - name: Download rana binary
+        uses: actions/download-artifact@v4
+        with:
+          name: rana-x86_64-unknown-linux-gnu
+          path: artifacts/
+
+      - name: Generate release notes
+        run: |
+          VERSION="${GITHUB_REF_NAME:-${{ inputs.version }}}"
+          echo "## Ranata OS $VERSION" > release-notes.md
+          echo "" >> release-notes.md
+          echo "### Downloads" >> release-notes.md
+          echo "" >> release-notes.md
+          echo "| File | SHA256 |" >> release-notes.md
+          echo "|------|--------|" >> release-notes.md
+          for f in artifacts/*.iso; do
+            sha=$(sha256sum "$f" | cut -d' ' -f1)
+            echo "| $(basename "$f") | $sha |" >> release-notes.md
+          done
+          echo "" >> release-notes.md
+          echo "### Changelog" >> release-notes.md
+          echo "" >> release-notes.md
+          if [ -f CHANGELOG.md ]; then
+            sed -n "/## \[$VERSION\]/,/## \[/p" CHANGELOG.md | head -n -1 >> release-notes.md
+          fi
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Ranata OS ${{ github.ref_name || inputs.version }}
+          body_path: release-notes.md
+          files: |
+            artifacts/*.iso
+            artifacts/SHA256SUMS
+            artifacts/MD5SUMS
+            artifacts/rana
+          draft: false
+          prerelease: ${{ contains(github.ref_name || inputs.version, 'rc') || contains(github.ref_name || inputs.version, 'beta') || contains(github.ref_name || inputs.version, 'alpha') }}
+          generate_release_notes: true
