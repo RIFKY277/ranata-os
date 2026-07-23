@@ -1,0 +1,47 @@
+# Ranata OS — Calamares branding
+---
+componentName: ranata
+
+# Welcome page
+welcome:
+  logo: /usr/share/ranata/branding/logo.png
+  text: "Ranata OS — Arch Linux for Gamers & Developers"
+  introduction: |
+    <h1>Welcome to Ranata OS</h1>
+    <p>Arch Linux, optimized for gaming and development.</p>
+    <p>Kernel: linux-cachyos | DE: Hyprland + KDE Plasma</p>
+    <p>Package Manager: rana</p>
+
+# Window styling
+window:
+  size: 800x520
+  colors:
+    background: "#1a0a2e"
+    text: "#e0d0f0"
+    accent: "#6e3ab4"
+    accentText: "#ffffff"
+    header: "#2d1048"
+    headerText: "#c0a0e0"
+
+# Navigation
+navigation:
+  next: "Next"
+  back: "Back"
+  quit: "Quit"
+
+# Slideshow
+slideshow:
+  images:
+    - /usr/share/ranata/branding/slide1.png
+    - /usr/share/ranata/branding/slide2.png
+    - /usr/share/ranata/branding/slide3.png
+  interval: 10
+
+# Product info
+productName: "Ranata OS"
+productUrl: "https://ranata.org"
+shortProductName: "Ranata"
+shortVersion: "2026.07"
+version: "2026.07 (Pioneer)"
+releaseNotes: "https://ranata.org/releases/pioneer"
+knownIssues: "https://github.com/ranata-os/ranata-os/issues"

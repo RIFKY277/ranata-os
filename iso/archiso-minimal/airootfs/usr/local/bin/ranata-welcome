@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-welcome — First-boot welcome & setup wizard
+#===========================================================
+set -euo pipefail
+
+BOLD='\033[1m'
+CYAN='\033[0;36m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+MAGENTA='\033[0;35m'
+NC='\033[0m'
+
+clear
+echo ""
+echo -e "  ${MAGENTA}${BOLD}╔══════════════════════════════════════════════════╗${NC}"
+echo -e "  ${MAGENTA}${BOLD}║${NC}  ${BOLD}Welcome to Ranata OS!${NC}                          ${MAGENTA}${BOLD}║${NC}"
+echo -e "  ${MAGENTA}${BOLD}║${NC}  Arch Linux — Built for Gamers & Developers      ${MAGENTA}${BOLD}║${NC}"
+echo -e "  ${MAGENTA}${BOLD}╚══════════════════════════════════════════════════╝${NC}"
+echo ""
+echo -e "  ${CYAN}→${NC} This wizard will help you set up your system."
+echo ""
+echo -e "  ${BOLD}What would you like to do?${NC}"
+echo ""
+echo -e "  ${GREEN}1${NC}) Full Setup (gaming + coding + DE)"
+echo -e "  ${GREEN}2${NC}) Gaming Setup (Steam, Proton, drivers)"
+echo -e "  ${GREEN}3${NC}) Developer Setup (languages, tools, databases)"
+echo -e "  ${GREEN}4${NC}) Minimal Setup (just update & drivers)"
+echo -e "  ${GREEN}5${NC}) Skip for now"
+echo ""
+read -rp "  Choice [1-5]: " choice
+
+case "$choice" in
+    1)
+        echo -e "\n${CYAN}→ Running full setup...${NC}"
+        sudo ranata-tune --full
+        rana update
+        rana install steam gamemode mangohud lutris heroic-games-launcher
+        rana install rustup go zig gcc clang cmake ninja meson
+        rana install python python-pip nodejs docker podman
+        rana install neovim tmux zsh starship git lazygit
+        rana install postgresql redis sqlite
+        echo -e "\n${GREEN}✓ Full setup complete! Reboot recommended.${NC}"
+        ;;
+    2)
+        echo -e "\n${CYAN}→ Running gaming setup...${NC}"
+        sudo ranata-tune --gaming
+        rana update
+        rana install steam gamemode mangohud lutris heroic-games-launcher wine-staging
+        rana install protonup-qt vkbasalt goverlay
+        echo -e "\n${GREEN}✓ Gaming setup complete! Launch Steam and install Proton-GE.${NC}"
+        ;;
+    3)
+        echo -e "\n${CYAN}→ Running developer setup...${NC}"
+        rana update
+        rana install rustup go zig gcc clang cmake ninja meson
+        rana install python python-pip nodejs npm docker podman docker-compose
+        rana install neovim tmux zsh starship git lazygit git-lfs
+        rana install postgresql redis sqlite
+        rana install gdb lldb valgrind strace htop btop
+        rana install httpie curl jq
+        echo -e "\n${GREEN}✓ Developer setup complete!${NC}"
+        ;;
+    4)
+        echo -e "\n${CYAN}→ Running minimal setup...${NC}"
+        sudo ranata-tune --basic
+        rana update
+        echo -e "\n${GREEN}✓ Minimal setup complete.${NC}"
+        ;;
+    5)
+        echo -e "\n${YELLOW}→ Skipping setup. Run 'ranata-welcome' anytime to return.${NC}"
+        ;;
+    *)
+        echo -e "\n${YELLOW}→ Invalid choice, skipping.${NC}"
+        ;;
+esac
+
+echo -e "\n  ${CYAN}Tip:${NC} Run ${BOLD}rana help${NC} to learn package management."
+echo -e "  ${CYAN}Tip:${NC} Run ${BOLD}ranata-tune${NC} to optimize your system."
+echo ""

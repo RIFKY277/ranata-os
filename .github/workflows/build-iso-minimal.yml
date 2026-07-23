@@ -1,0 +1,60 @@
+name: Build ISO (Minimal)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'iso/**'
+      - 'packages/**'
+      - 'configs/**'
+      - '.github/workflows/build-iso-minimal.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  ARTIFACT_DIR: iso/out/minimal
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm \
+            archiso base-devel git \
+            squashfs-tools libisoburn \
+            mtools dosfstools syslinux rsync
+
+      - uses: actions/checkout@v4
+
+      - name: Sync airootfs from full
+        run: |
+          if [ ! -f iso/archiso-minimal/airootfs/etc/os-release ]; then
+            cp -a iso/archiso/airootfs iso/archiso-minimal/
+          fi
+
+      - name: Build ISO
+        run: |
+          mkdir -p iso/out/minimal
+          mkarchiso -v -w /tmp/ranata-archiso -o iso/out/minimal iso/archiso-minimal
+
+      - name: Checksums
+        run: |
+          cd iso/out/minimal
+          sha256sum *.iso > SHA256SUMS
+          md5sum *.iso > MD5SUMS
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: ranata-os-minimal-iso
+          path: |
+            iso/out/minimal/*.iso
+            iso/out/minimal/SHA256SUMS
+            iso/out/minimal/MD5SUMS
+          retention-days: 7

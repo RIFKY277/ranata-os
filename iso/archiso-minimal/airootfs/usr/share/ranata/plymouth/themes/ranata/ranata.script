@@ -1,0 +1,64 @@
+// Ranata OS — Plymouth boot splash script
+// Dark purple theme with spinning arc
+
+// Global state
+progress = 0;
+message = "";
+
+fun setup() {
+    // Dark purple background
+    bg = Image("bg.png");
+    bg.Scale(Window.GetWidth(), Window.GetHeight());
+
+    // Logo centered
+    logo = Image("logo.png");
+    logo_center_x = Window.GetWidth() / 2 - logo.GetWidth() / 2;
+    logo_center_y = Window.GetHeight() / 2 - logo.GetHeight() / 2 - 60;
+    logo.SetX(logo_center_x);
+    logo.SetY(logo_center_y);
+
+    // Progress bar background
+    bar_bg = Rectangle();
+    bar_bg.SetColor(0.10, 0.05, 0.15, 0.8);
+    bar_bg.SetWidth(300);
+    bar_bg.SetHeight(6);
+    bar_bg.SetX(Window.GetWidth() / 2 - 150);
+    bar_bg.SetY(Window.GetHeight() / 2 + 60);
+    bar_bg.SetCornerRadius(3);
+
+    // Progress bar fill
+    bar_fill = Rectangle();
+    bar_fill.SetColor(0.55, 0.25, 0.70, 1.0);
+    bar_fill.SetWidth(0);
+    bar_fill.SetHeight(6);
+    bar_fill.SetX(Window.GetWidth() / 2 - 150);
+    bar_fill.SetY(Window.GetHeight() / 2 + 60);
+    bar_fill.SetCornerRadius(3);
+}
+
+fun refresh() {
+    // Update progress bar width
+    bar_fill.SetWidth(300 * progress / 100);
+}
+
+fun set_progress(new_progress) {
+    progress = new_progress;
+    refresh();
+}
+
+fun set_message(new_message) {
+    message = new_message;
+    refresh();
+}
+
+fun display_message() {
+    // Show message text below progress bar
+    if (message != "") {
+        msg = Text(message);
+        msg.SetColor(0.7, 0.7, 0.7, 1.0);
+        msg.SetX(Window.GetWidth() / 2 - msg.GetWidth() / 2);
+        msg.SetY(Window.GetHeight() / 2 + 80);
+    }
+}
+
+setup();
