@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Ranata AI — archiso profile (AI/ML workstation)
+# Ranata AI — OS for AI Agents (headless, agent-native)
 # shellcheck disable=SC2034
 
 iso_name="ranata-ai"
 iso_label="RANATA_AI_$(date +%Y%m)"
 iso_publisher="Ranata OS <https://ranata.org>"
-iso_application="Ranata AI Workstation Installer"
+iso_application="Ranata AI — Operating System for AI Agents"
 iso_version="$(date +%Y.%m.%d)"
 install_dir="ranata"
 buildmodes=('iso')
@@ -21,5 +21,6 @@ file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/root"]="0:0:750"
   ["/usr/local/bin/rana"]="0:0:755"
+  ["/usr/local/bin/ranata-agent"]="0:0:755"
   ["/usr/local/bin/ranata-ai-setup"]="0:0:755"
 )

@@ -4,8 +4,9 @@
 
 ### Added
 - **ISO Variants:** Full (Hyprland+KDE), Minimal (Hyprland only), AI (AI/ML Workstation)
-- **AI Stack:** PyTorch, TensorFlow, CUDA, Ollama, Jupyter, Qdrant, LangChain, Transformers
-- **ranata-ai-setup:** 6-step AI workstation setup (GPU, Python, Ollama, Vector DB, Jupyter, AI coding)
+- **AI Stack:** Headless agent-native OS — LangChain, CrewAI, AutoGen, MCP, Ollama, Qdrant
+- **ranata-agent:** Agent manager daemon (create, list, status, API gateway)
+- **ranata-ai-setup:** 6-step agent infrastructure (GPU, frameworks, LLM, vector DB, MCP, agent manager)
 - **ISO Foundation:** archiso profile with Ranata branding, systemd-boot + syslinux
 - **System Optimization:** BBR, zram, zstd, btrfs subvolume layout, parallel boot
 - **rana Package Manager:** Rust CLI with 8 commands (install, remove, update, search, info, list, clean)

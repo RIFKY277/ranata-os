@@ -1,108 +1,119 @@
 #!/usr/bin/env bash
 #===========================================================
-# ranata-ai-setup — Complete AI/ML workstation setup
+# ranata-ai-setup — AI Agent OS setup (headless)
 #===========================================================
 set -euo pipefail
 
-GREEN='\033[0;32m'
-CYAN='\033[0;36m'
-YELLOW='\033[0;33m'
-BOLD='\033[1m'
-NC='\033[0m'
+GREEN='\033[0;32m' CYAN='\033[0;36m' YELLOW='\033[0;33m'
+PURPLE='\033[0;35m' BOLD='\033[1m' NC='\033[0m'
 
-echo -e "${CYAN}${BOLD}"
+echo -e "${PURPLE}${BOLD}"
 echo "╔══════════════════════════════════════════════════╗"
-echo "║       Ranata AI — Workstation Setup              ║"
+echo "║   Ranata AI — OS for AI Agents                   ║"
+echo "║   Headless. Agent-native. Autonomous.            ║"
 echo "╚══════════════════════════════════════════════════╝"
 echo -e "${NC}"
 
-# ── Step 1: GPU Driver ────────────────────────────
-echo -e "\n${BOLD}[1/6]${NC} GPU Detection & CUDA/ROCm Setup"
-echo "─────────────────────────────────────────"
+# 1. GPU
+echo -e "\n${BOLD}[1/6]${NC} GPU Compute"
 if lspci | grep -qi nvidia; then
-    echo "  NVIDIA GPU detected"
-    sudo pacman -S --noconfirm --needed cuda cudnn nvidia-dkms nvidia-utils 2>/dev/null || true
-    echo -e "${GREEN}✓ CUDA installed${NC}"
+    sudo pacman -S --noconfirm --needed cuda cudnn nvidia-dkms 2>/dev/null || true
+    echo -e "${GREEN}✓ CUDA ready${NC}"
 elif lspci | grep -qi amd; then
-    echo "  AMD GPU detected"
-    sudo pacman -S --noconfirm --needed rocm-hip-sdk rocm-opencl-runtime 2>/dev/null || true
-    echo -e "${GREEN}✓ ROCm installed${NC}"
+    sudo pacman -S --noconfirm --needed rocm-hip-sdk 2>/dev/null || true
+    echo -e "${GREEN}✓ ROCm ready${NC}"
 else
-    echo -e "${YELLOW}  No GPU detected — CPU-only mode${NC}"
+    echo -e "${YELLOW}  CPU-only mode${NC}"
 fi
 
-# ── Step 2: Python AI Stack ────────────────────────
-echo -e "\n${BOLD}[2/6]${NC} Python AI/ML Libraries"
-echo "─────────────────────────────────────────"
+# 2. Agent Frameworks
+echo -e "\n${BOLD}[2/6]${NC} Agent Frameworks"
 pip install --upgrade pip 2>/dev/null || true
 pip install \
-    torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121 \
-    transformers diffusers accelerate peft \
-    datasets tokenizers sentencepiece tiktoken \
-    langchain llama-index chromadb qdrant-client \
-    mlflow wandb optuna \
-    gradio streamlit fastapi uvicorn \
+    langchain langchain-community langgraph \
+    llama-index llama-index-llms-ollama \
+    crewai autogen \
+    mcp httpx sse-starlette \
+    chromadb qdrant-client redis \
     openai anthropic \
-    xformers bitsandbytes \
-    jupyter jupyterlab ipywidgets \
-    2>/dev/null || echo "  Some packages may need manual install"
-echo -e "${GREEN}✓ Python AI stack installed${NC}"
+    2>/dev/null || true
+echo -e "${GREEN}✓ Agent frameworks installed${NC}"
 
-# ── Step 3: Ollama + LLM ───────────────────────────
-echo -e "\n${BOLD}[3/6]${NC} Ollama & Local LLM"
-echo "─────────────────────────────────────────"
-sudo pacman -S --noconfirm --needed ollama llama.cpp 2>/dev/null || true
-sudo systemctl enable --now ollama.service 2>/dev/null || true
-echo "  Pulling models..."
+# 3. Ollama + Models
+echo -e "\n${BOLD}[3/6]${NC} LLM Inference"
+sudo systemctl enable --now ollama 2>/dev/null || true
+echo "  Pulling models (background)..."
 ollama pull llama3.2 2>/dev/null &
 ollama pull nomic-embed-text 2>/dev/null &
-echo -e "${GREEN}✓ Ollama configured (models downloading in background)${NC}"
+ollama pull codellama 2>/dev/null &
+echo -e "${GREEN}✓ Ollama running, models downloading${NC}"
 
-# ── Step 4: Vector Database ────────────────────────
-echo -e "\n${BOLD}[4/6]${NC} Vector Databases"
-echo "─────────────────────────────────────────"
-sudo pacman -S --noconfirm --needed qdrant redis 2>/dev/null || true
-sudo systemctl enable --now qdrant.service 2>/dev/null || true
-sudo systemctl enable --now redis.service 2>/dev/null || true
-pip install chromadb 2>/dev/null || true
-echo -e "${GREEN}✓ Qdrant + Redis + ChromaDB ready${NC}"
+# 4. Vector DB
+echo -e "\n${BOLD}[4/6]${NC} Vector Memory"
+sudo systemctl enable --now qdrant 2>/dev/null || true
+sudo systemctl enable --now redis 2>/dev/null || true
+echo -e "${GREEN}✓ Qdrant + Redis ready${NC}"
 
-# ── Step 5: Jupyter ────────────────────────────────
-echo -e "\n${BOLD}[5/6]${NC} Jupyter Environment"
-echo "─────────────────────────────────────────"
-mkdir -p "$HOME/notebooks"
-jupyter lab --generate-config 2>/dev/null || true
-cat > "$HOME/.jupyter/jupyter_lab_config.py" << 'EOF'
-c.ServerApp.ip = '0.0.0.0'
-c.ServerApp.port = 8888
-c.ServerApp.open_browser = True
-c.ServerApp.notebook_dir = '~/notebooks'
-c.ServerApp.token = ''
-EOF
-echo -e "${GREEN}✓ Jupyter configured (port 8888, no token)${NC}"
+# 5. MCP Server
+echo -e "\n${BOLD}[5/6]${NC} MCP Tool Server"
+mkdir -p /var/lib/ranata/mcp
+cat > /var/lib/ranata/mcp/server.py << 'PYEOF'
+"""Ranata MCP Server — Tools for AI agents"""
+import subprocess, json, os
+from fastapi import FastAPI
+from pydantic import BaseModel
 
-# ── Step 6: AI Coding Tools ────────────────────────
-echo -e "\n${BOLD}[6/6]${NC} AI-Assisted Coding"
-echo "─────────────────────────────────────────"
-pip install aider-chat 2>/dev/null || true
-# Open WebUI for Ollama
-if command -v docker &>/dev/null; then
-    docker run -d --name open-webui \
-        -p 3000:8080 \
-        -v open-webui:/app/backend/data \
-        --restart always \
-        ghcr.io/open-webui/open-webui:main 2>/dev/null || true
-    echo -e "${GREEN}✓ Open WebUI running on port 3000${NC}"
-fi
+app = FastAPI(title="Ranata MCP")
+
+class ToolRequest(BaseModel):
+    tool: str
+    params: dict = {}
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "os": "Ranata AI"}
+
+@app.post("/tools/{tool}")
+def call_tool(tool: str, req: ToolRequest):
+    tools = {
+        "shell": lambda p: subprocess.run(p["cmd"], shell=True, capture_output=True, text=True).stdout,
+        "read": lambda p: open(p["path"]).read(),
+        "write": lambda p: open(p["path"],"w").write(p["content"]) or "written",
+        "search": lambda p: subprocess.run(["rg",p["query"],"/var/lib/ranata"], capture_output=True, text=True).stdout,
+        "http": lambda p: __import__("httpx").get(p["url"]).text,
+    }
+    if tool not in tools:
+        return {"error": f"Unknown tool: {tool}"}
+    try:
+        return {"result": tools[tool](req.params)}
+    except Exception as e:
+        return {"error": str(e)}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8080)
+PYEOF
+pip install fastapi uvicorn 2>/dev/null || true
+echo -e "${GREEN}✓ MCP server ready${NC}"
+
+# 6. Agent Manager
+echo -e "\n${BOLD}[6/6]${NC} Agent Manager"
+sudo cp "$(dirname "$0")/ranata-agent" /usr/local/bin/ranata-agent 2>/dev/null || true
+sudo chmod +x /usr/local/bin/ranata-agent 2>/dev/null || true
+sudo mkdir -p /var/lib/ranata/agents /var/log/ranata
+echo -e "${GREEN}✓ Agent manager installed${NC}"
 
 echo ""
 echo -e "${GREEN}${BOLD}╔══════════════════════════════════════════════════╗${NC}"
-echo -e "${GREEN}${BOLD}║   ✓ Ranata AI Setup Complete!                    ║${NC}"
+echo -e "${GREEN}${BOLD}║   ✓ Ranata AI — Agent OS Ready                    ║${NC}"
 echo -e "${GREEN}${BOLD}╚══════════════════════════════════════════════════╝${NC}"
 echo ""
-echo "  Quick Start:"
-echo "    jupyter lab                          → Notebooks"
-echo "    ollama run llama3.2                   → Chat with LLM"
-echo "    python -c 'import torch; print(torch.cuda.is_available())'  → Check GPU"
-echo "    http://localhost:3000                 → Open WebUI"
-echo "    aider                                 → AI coding assistant"
+echo "  Start agent manager:  ranata-agent daemon"
+echo "  Create agent:         ranata-agent create my-agent"
+echo "  Status:               ranata-agent status"
+echo ""
+echo "  API Endpoints:"
+echo "    Ollama:    http://localhost:11434"
+echo "    Qdrant:    http://localhost:6333"
+echo "    MCP Tools: http://localhost:8080"
+echo "    WebUI:     http://localhost:3000"

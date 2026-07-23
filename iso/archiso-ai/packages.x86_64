@@ -1,5 +1,6 @@
 #===========================================================
-# Ranata AI — Package List for AI/ML Workstation
+# Ranata AI — OS for AI Agents (headless, agent-native)
+# No GUI. No desktop. Just AI infrastructure.
 #===========================================================
 # Base system
 base
@@ -22,22 +23,19 @@ zram-generator
 systemd
 systemd-boot
 mkinitcpio
-plymouth
 cryptsetup
 
-# Networking
+# Networking (agent needs internet)
 networkmanager
 iwd
-bluez
-bluez-utils
 openssh
 wget
 curl
+rsync
 
-# Shell & terminal
+# Shell (CLI-only, no DE)
 zsh
 bash-completion
-kitty
 tmux
 starship
 
@@ -48,7 +46,6 @@ vim
 neovim
 git
 git-lfs
-rsync
 htop
 btop
 fastfetch
@@ -61,38 +58,8 @@ jq
 unzip
 p7zip
 
-# Browser
-brave-bin
-
-# Desktop: Hyprland
-hyprland
-hyprpaper
-hyprlock
-hypridle
-waybar
-wofi
-dunst
-xdg-desktop-portal-hyprland
-qt5-wayland
-qt6-wayland
-
-# Display manager
-sddm
-
-# Sound
-pipewire
-wireplumber
-pipewire-pulse
-pipewire-alsa
-
-# Fonts
-noto-fonts
-noto-fonts-emoji
-ttf-jetbrains-mono
-ttf-nerd-fonts-symbols
-
-# ── AI/ML Stack ─────────────────────────────────
-# Python AI
+# ── AI Agent Stack ─────────────────────────────
+# Python
 python
 python-pip
 python-pipx
@@ -100,19 +67,20 @@ python-uv
 python-numpy
 python-scipy
 python-pandas
-python-matplotlib
-python-seaborn
-python-scikit-learn
 
 # Deep Learning
 python-pytorch
 python-pytorch-cuda
 python-tensorflow
-python-tensorflow-cuda
 python-jax
-python-jaxlib-cuda
 
-# LLM & Transformers
+# LLM Inference
+ollama
+llama.cpp
+python-openai
+python-httpx
+
+# Transformers
 python-transformers
 python-diffusers
 python-accelerate
@@ -122,50 +90,43 @@ python-tokenizers
 python-sentencepiece
 python-tiktoken
 
-# LangChain & RAG
+# Agent Frameworks
 python-langchain
+python-langchain-community
+python-langgraph
 python-llama-index
+python-crewai
+python-autogen
+
+# MCP (Model Context Protocol)
+python-mcp
+python-fastapi
+python-uvicorn
+python-sse-starlette
+
+# Vector DB
+qdrant
 python-chromadb
 python-qdrant-client
+python-redis
+redis
 
 # MLOps
 python-mlflow
 python-wandb
-python-optuna
 
-# Notebook
-jupyter-notebook
-jupyterlab
-python-ipykernel
-python-ipywidgets
-
-# Inference
-ollama
-llama.cpp
-python-openai
+# Web Dashboard (optional, for human monitoring)
 python-gradio
 python-streamlit
 
-# Vision
-python-opencv
-python-pillow
-python-torchvision
-python-torchaudio
+# API
+httpie
 
 # CUDA
 cuda
 cudnn
 
-# Vector DB
-qdrant
-python-redis
-
-# API
-httpie
-python-fastapi
-python-uvicorn
-
-# Installer
+# Installer (CLI)
 calamares
 
 # Rana tools

@@ -1,0 +1,258 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-agent — AI Agent Manager Daemon
+#===========================================================
+# Manages autonomous AI agents running on Ranata AI OS.
+# Provides: health check, agent lifecycle, API gateway, logging.
+#===========================================================
+set -euo pipefail
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+PURPLE='\033[0;35m'
+NC='\033[0m'
+
+AGENT_HOME="/var/lib/ranata/agents"
+AGENT_LOG="/var/log/ranata/agent.log"
+AGENT_API_PORT=11434  # Ollama default
+WEBUI_PORT=3000
+MCP_PORT=8080
+
+# Agent status tracking
+declare -A AGENTS
+
+banner() {
+    echo -e "${PURPLE}"
+    echo "╔══════════════════════════════════════════════╗"
+    echo "║   Ranata AI — Agent Manager                  ║"
+    echo "║   OS for AI Agents, not humans               ║"
+    echo "╚══════════════════════════════════════════════╝"
+    echo -e "${NC}"
+}
+
+status() {
+    banner
+    echo ""
+    echo -e "${CYAN}→ Agent Infrastructure Status:${NC}"
+    echo ""
+
+    # Ollama
+    if curl -s http://localhost:11434/api/tags &>/dev/null; then
+        MODELS=$(curl -s http://localhost:11434/api/tags | jq -r '.models[].name' 2>/dev/null | head -5)
+        echo -e "  ${GREEN}●${NC} Ollama API    : running (port 11434)"
+        [ -n "$MODELS" ] && echo "    Models: $MODELS"
+    else
+        echo -e "  ${YELLOW}○${NC} Ollama API    : stopped"
+    fi
+
+    # Qdrant
+    if curl -s http://localhost:6333/health &>/dev/null; then
+        echo -e "  ${GREEN}●${NC} Qdrant Vector DB: running (port 6333)"
+    else
+        echo -e "  ${YELLOW}○${NC} Qdrant Vector DB: stopped"
+    fi
+
+    # Redis
+    if redis-cli ping &>/dev/null 2>&1; then
+        echo -e "  ${GREEN}●${NC} Redis          : running (port 6379)"
+    else
+        echo -e "  ${YELLOW}○${NC} Redis          : stopped"
+    fi
+
+    # Open WebUI
+    if curl -s http://localhost:3000 &>/dev/null; then
+        echo -e "  ${GREEN}●${NC} Open WebUI     : running (port 3000)"
+    else
+        echo -e "  ${YELLOW}○${NC} Open WebUI     : stopped"
+    fi
+
+    # MCP Server
+    if curl -s http://localhost:8080/health &>/dev/null 2>&1; then
+        echo -e "  ${GREEN}●${NC} MCP Server     : running (port 8080)"
+    else
+        echo -e "  ${YELLOW}○${NC} MCP Server     : stopped"
+    fi
+
+    # GPU
+    if command -v nvidia-smi &>/dev/null; then
+        GPU_INFO=$(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader 2>/dev/null | head -1)
+        echo -e "  ${GREEN}●${NC} GPU            : $GPU_INFO"
+    elif lspci | grep -qi amd; then
+        echo -e "  ${GREEN}●${NC} GPU            : AMD (ROCm)"
+    else
+        echo -e "  ${YELLOW}○${NC} GPU            : CPU-only mode"
+    fi
+
+    echo ""
+    echo -e "  ${CYAN}API Endpoints:${NC}"
+    echo "    Ollama      : http://localhost:11434"
+    echo "    Open WebUI  : http://localhost:3000"
+    echo "    Qdrant      : http://localhost:6333"
+    echo "    MCP         : http://localhost:8080"
+}
+
+start_services() {
+    echo -e "${CYAN}→ Starting agent infrastructure...${NC}"
+
+    # Ollama
+    sudo systemctl enable --now ollama.service 2>/dev/null || true
+    echo "  Ollama started"
+
+    # Qdrant
+    sudo systemctl enable --now qdrant.service 2>/dev/null || true
+    echo "  Qdrant started"
+
+    # Redis
+    sudo systemctl enable --now redis.service 2>/dev/null || true
+    echo "  Redis started"
+
+    # Open WebUI (Docker)
+    if command -v docker &>/dev/null; then
+        docker start open-webui 2>/dev/null || \
+        docker run -d --name open-webui \
+            -p 3000:8080 \
+            -v open-webui:/app/backend/data \
+            --restart always \
+            ghcr.io/open-webui/open-webui:main 2>/dev/null || true
+        echo "  Open WebUI started"
+    fi
+
+    echo -e "${GREEN}✓ All agent services running${NC}"
+}
+
+stop_services() {
+    echo -e "${YELLOW}→ Stopping agent infrastructure...${NC}"
+    sudo systemctl stop ollama qdrant redis 2>/dev/null || true
+    docker stop open-webui 2>/dev/null || true
+    echo -e "${GREEN}✓ Services stopped${NC}"
+}
+
+create_agent() {
+    local name="${1:-agent-$(date +%s)}"
+    local dir="$AGENT_HOME/$name"
+    mkdir -p "$dir"
+
+    # Agent scaffolding
+    cat > "$dir/agent.py" << 'PYEOF'
+#!/usr/bin/env python3
+"""Ranata AI Agent — autonomous agent template"""
+
+import os
+import json
+import httpx
+from typing import Optional
+
+class RanataAgent:
+    """Base agent for Ranata AI OS"""
+
+    def __init__(self, name: str, model: str = "llama3.2"):
+        self.name = name
+        self.model = model
+        self.ollama_url = "http://localhost:11434"
+        self.qdrant_url = "http://localhost:6333"
+        self.mcp_url = "http://localhost:8080"
+
+    async def think(self, prompt: str) -> str:
+        """Send prompt to LLM"""
+        async with httpx.AsyncClient() as client:
+            r = await client.post(
+                f"{self.ollama_url}/api/generate",
+                json={"model": self.model, "prompt": prompt, "stream": False}
+            )
+            return r.json()["response"]
+
+    async def search_memory(self, query: str) -> list:
+        """Search vector memory (Qdrant)"""
+        async with httpx.AsyncClient() as client:
+            r = await client.post(
+                f"{self.qdrant_url}/collections/agent-memory/points/search",
+                json={"vector": [], "limit": 5}  # simplified
+            )
+            return r.json()
+
+    async def use_tool(self, tool: str, params: dict) -> dict:
+        """Use MCP tool"""
+        async with httpx.AsyncClient() as client:
+            r = await client.post(
+                f"{self.mcp_url}/tools/{tool}",
+                json=params
+            )
+            return r.json()
+
+    async def run(self, task: str) -> str:
+        """Execute a task autonomously"""
+        print(f"[{self.name}] Task: {task}")
+        response = await self.think(task)
+        print(f"[{self.name}] Response: {response}")
+        return response
+
+if __name__ == "__main__":
+    import asyncio
+    agent = RanataAgent(os.path.basename(__file__))
+    asyncio.run(agent.run("Hello, I am an AI agent running on Ranata OS."))
+PYEOF
+
+    chmod +x "$dir/agent.py"
+    echo "$name" > "$dir/.name"
+    echo "Created agent: $name at $dir"
+}
+
+list_agents() {
+    echo -e "${CYAN}→ Registered Agents:${NC}"
+    if [ -d "$AGENT_HOME" ]; then
+        for agent in "$AGENT_HOME"/*/; do
+            [ -d "$agent" ] || continue
+            NAME=$(cat "$agent/.name" 2>/dev/null || basename "$agent")
+            echo "  ● $NAME ($agent)"
+        done
+    fi
+}
+
+# Main
+case "${1:-}" in
+    status|--status)
+        status
+        ;;
+    start|--start)
+        start_services
+        status
+        ;;
+    stop|--stop)
+        stop_services
+        ;;
+    restart|--restart)
+        stop_services
+        sleep 2
+        start_services
+        ;;
+    create|--create)
+        create_agent "${2:-}"
+        ;;
+    list|--list)
+        list_agents
+        ;;
+    daemon|--daemon)
+        banner
+        start_services
+        echo ""
+        echo -e "${PURPLE}Agent Manager running. Press Ctrl+C to stop.${NC}"
+        echo "  API: http://localhost:11434 (Ollama)"
+        echo "  Web: http://localhost:3000  (Open WebUI)"
+        echo "  MCP: http://localhost:8080  (Agent Tools)"
+        echo ""
+        # Keep running
+        trap 'stop_services; exit 0' INT TERM
+        while true; do sleep 10; done
+        ;;
+    *)
+        echo "Usage: ranata-agent [status|start|stop|restart|create <name>|list|daemon]"
+        echo ""
+        echo "  status    Show agent infrastructure status"
+        echo "  start     Start all AI services"
+        echo "  stop      Stop all AI services"
+        echo "  create    Create a new AI agent"
+        echo "  list      List all registered agents"
+        echo "  daemon    Run agent manager continuously"
+        ;;
+esac

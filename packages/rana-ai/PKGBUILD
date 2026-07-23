@@ -1,75 +1,49 @@
-# Ranata AI — PKGBUILD for rana-ai meta package
+# Ranata AI — PKGBUILD for rana-ai meta package (agent-native, headless)
 
 pkgname=rana-ai
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="Ranata AI meta package — complete AI/ML workstation stack"
+pkgdesc="Ranata AI meta package — OS for AI agents (headless, agent-native)"
 arch=('x86_64')
 url="https://ranata.org"
 license=('GPL3')
 depends=(
-    # Python AI
     'python' 'python-pip' 'python-pipx' 'python-uv'
     'python-numpy' 'python-scipy' 'python-pandas'
-    'python-matplotlib' 'python-scikit-learn'
-
-    # Deep Learning
     'python-pytorch' 'python-pytorch-cuda'
-    'python-tensorflow' 'python-tensorflow-cuda'
-    'python-jax' 'python-jaxlib-cuda'
-
-    # LLM
+    'python-tensorflow' 'python-jax'
     'python-transformers' 'python-diffusers'
     'python-accelerate' 'python-peft'
-    'python-datasets' 'python-tokenizers'
-
-    # LangChain & RAG
-    'python-langchain' 'python-llama-index'
-    'python-chromadb' 'python-qdrant-client'
-
-    # MLOps
-    'python-mlflow' 'python-wandb'
-
-    # Notebook
-    'jupyter-notebook' 'jupyterlab'
-
-    # Inference
+    'python-langchain' 'python-langchain-community'
+    'python-langgraph' 'python-llama-index'
+    'python-crewai' 'python-autogen'
+    'python-mcp' 'python-fastapi' 'python-uvicorn'
+    'python-openai' 'python-httpx'
     'ollama' 'llama.cpp'
-
-    # Vision
-    'python-opencv' 'python-torchvision'
-
-    # CUDA
+    'qdrant' 'redis' 'python-chromadb'
+    'python-mlflow' 'python-wandb'
     'cuda' 'cudnn'
-
-    # Vector DB
-    'qdrant' 'redis'
-
-    # API
-    'python-fastapi' 'python-uvicorn' 'python-gradio' 'python-streamlit'
-
-    # Base
     'rana-base'
 )
 optdepends=(
     'nvidia-dkms: NVIDIA driver for CUDA'
     'rocm-hip-sdk: AMD ROCm for GPU compute'
-    'python-optuna: Hyperparameter optimization'
-    'python-sentencepiece: Tokenizer'
-    'python-tiktoken: OpenAI tokenizer'
-    'python-xformers: Memory-efficient attention'
-    'python-bitsandbytes: Quantization'
     'docker: For Open WebUI container'
+    'python-gradio: Web dashboard'
+    'python-streamlit: Web dashboard'
 )
-source=("ranata-ai-setup")
+source=("ranata-agent" "ranata-ai-setup")
 sha256sums=('SKIP')
 
 package() {
+    install -Dm755 "$srcdir/ranata-agent" "$pkgdir/usr/local/bin/ranata-agent"
     install -Dm755 "$srcdir/ranata-ai-setup" "$pkgdir/usr/local/bin/ranata-ai-setup"
+    install -dm755 "$pkgdir/var/lib/ranata/agents"
+    install -dm755 "$pkgdir/var/log/ranata"
 }
 
 post_install() {
     echo ":: Ranata AI installed!"
-    echo ":: Run 'ranata-ai-setup' to complete AI workstation setup"
-    echo ":: Launch: jupyter lab, ollama run llama3.2, or open-webui"
+    echo ":: Run 'ranata-ai-setup' to start agent infrastructure"
+    echo ":: Then: ranata-agent daemon"
 }
