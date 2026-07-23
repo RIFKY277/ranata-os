@@ -1,0 +1,35 @@
+# Ranata OS — Kernel command line (systemd-boot / kernel cmdline)
+# Gaming-optimized: low latency, performance governor, fsync/futex2
+# Add these to /etc/kernel/cmdline or systemd-boot entries
+
+quiet splash loglevel=3 rd.udev.log_priority=3 vt.global_cursor_default=0
+
+# CPU: performance governor from boot, disable mitigations for gaming
+processor.max_cstate=1 intel_idle.max_cstate=0 amd_pstate=active
+mitigations=off
+
+# Memory: zswap with zstd, hugepages for gaming
+zswap.enabled=1 zswap.compressor=zstd zswap.zpool=z3fold
+transparent_hugepage=always
+
+# GPU: NVIDIA modeset, AMD power management
+nvidia-drm.modeset=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1
+amdgpu.ppfeaturemask=0xffffffff radeon.si_support=0 amdgpu.si_support=1
+
+# I/O: BFQ default for SATA, kyber for NVMe
+scsi_mod.use_blk_mq=1
+
+# Scheduler: preempt for desktop responsiveness
+preempt=full
+
+# Network: BBR congestion control
+net.core.default_qdisc=fq
+
+# Timer: tickless for power saving, high-res for gaming
+nohz=on
+
+# FS: noatime for performance
+rootflags=noatime,compress=zstd:3
+
+# Extra: enable fsync/futex2 (CachyOS kernel)
+# Already compiled in linux-cachyos, no cmdline needed

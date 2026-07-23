@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-io-tune — I/O scheduler auto-detection & tuning
+#===========================================================
+# Detects storage type and applies optimal I/O scheduler:
+#   NVMe  → kyber (low latency, high parallelism)
+#   SSD   → bfq (fairness, throughput)
+#   HDD   → bfq (fairness, sequential)
+#   Virtual → none/mq-deadline
+#===========================================================
+set -euo pipefail
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+detect_and_tune() {
+    echo -e "${CYAN}→ Detecting storage devices...${NC}"
+    echo ""
+
+    for dev in /sys/block/{nvme*,sd*,vd*,mmcblk*}; do
+        [ -d "$dev" ] || continue
+        DEVNAME=$(basename "$dev")
+        SCHED_FILE="$dev/queue/scheduler"
+        [ -f "$SCHED_FILE" ] || continue
+
+        # Detect device type
+        DEV_TYPE="unknown"
+        ROTATIONAL=0
+
+        if [ -f "$dev/queue/rotational" ]; then
+            ROTATIONAL=$(cat "$dev/queue/rotational")
+        fi
+
+        case "$DEVNAME" in
+            nvme*)
+                DEV_TYPE="NVMe SSD"
+                SCHEDULER="kyber"
+                READ_AHEAD=256
+                NR_REQUESTS=1024
+                ;;
+            sd*|vd*)
+                if [ "$ROTATIONAL" -eq 1 ]; then
+                    DEV_TYPE="HDD"
+                    SCHEDULER="bfq"
+                    READ_AHEAD=2048
+                    NR_REQUESTS=256
+                else
+                    DEV_TYPE="SATA SSD"
+                    SCHEDULER="bfq"
+                    READ_AHEAD=512
+                    NR_REQUESTS=512
+                fi
+                ;;
+            mmcblk*)
+                DEV_TYPE="eMMC/SD"
+                SCHEDULER="bfq"
+                READ_AHEAD=512
+                NR_REQUESTS=128
+                ;;
+        esac
+
+        # Apply scheduler
+        echo "$SCHEDULER" | sudo tee "$SCHED_FILE" > /dev/null 2>&1 || true
+
+        # Apply read-ahead
+        if [ -f "$dev/queue/read_ahead_kb" ]; then
+            echo "$READ_AHEAD" | sudo tee "$dev/queue/read_ahead_kb" > /dev/null 2>&1 || true
+        fi
+
+        # Apply queue depth
+        if [ -f "$dev/queue/nr_requests" ]; then
+            echo "$NR_REQUESTS" | sudo tee "$dev/queue/nr_requests" > /dev/null 2>&1 || true
+        fi
+
+        # NVMe-specific: lower latency
+        if [ "$DEV_TYPE" = "NVMe SSD" ]; then
+            if [ -f "$dev/queue/write_cache" ]; then
+                echo "write back" | sudo tee "$dev/queue/write_cache" > /dev/null 2>&1 || true
+            fi
+            if [ -f "$dev/queue/nomerges" ]; then
+                echo 0 | sudo tee "$dev/queue/nomerges" > /dev/null 2>&1 || true
+            fi
+            if [ -f "$dev/queue/rq_affinity" ]; then
+                echo 2 | sudo tee "$dev/queue/rq_affinity" > /dev/null 2>&1 || true
+            fi
+        fi
+
+        # Get current values
+        CURRENT_SCHED=$(cat "$SCHED_FILE" 2>/dev/null | grep -oP '\[\K[^]]+' || echo "?")
+        CURRENT_RA=$(cat "$dev/queue/read_ahead_kb" 2>/dev/null || echo "?")
+        CURRENT_NR=$(cat "$dev/queue/nr_requests" 2>/dev/null || echo "?")
+
+        echo "  ${BOLD}/dev/$DEVNAME${NC} ($DEV_TYPE)"
+        echo "    Scheduler:  $CURRENT_SCHED  (read-ahead: ${CURRENT_RA}KB, queue: $CURRENT_NR)"
+        echo ""
+    done
+
+    echo -e "${GREEN}✓ I/O scheduler tuning complete${NC}"
+}
+
+show_status() {
+    echo -e "${CYAN}→ Current I/O Configuration:${NC}"
+    echo ""
+
+    printf "  %-12s %-12s %-12s %-12s %s\n" "DEVICE" "TYPE" "SCHEDULER" "READ_AHEAD" "QUEUE"
+    printf "  %-12s %-12s %-12s %-12s %s\n" "────" "────" "────" "────" "────"
+
+    for dev in /sys/block/{nvme*,sd*,vd*,mmcblk*}; do
+        [ -d "$dev" ] || continue
+        DEVNAME=$(basename "$dev")
+
+        TYPE="unknown"
+        if [ -f "$dev/queue/rotational" ]; then
+            [ "$(cat "$dev/queue/rotational")" -eq 1 ] && TYPE="HDD" || TYPE="SSD"
+        fi
+        case "$DEVNAME" in nvme*) TYPE="NVMe" ;; mmcblk*) TYPE="eMMC" ;; esac
+
+        SCHED=$(cat "$dev/queue/scheduler" 2>/dev/null | grep -oP '\[\K[^]]+' || echo "?")
+        RA=$(cat "$dev/queue/read_ahead_kb" 2>/dev/null || echo "?")
+        NR=$(cat "$dev/queue/nr_requests" 2>/dev/null || echo "?")
+
+        printf "  %-12s %-12s %-12s %-12s %s\n" "$DEVNAME" "$TYPE" "$SCHED" "${RA}KB" "$NR"
+    done
+}
+
+case "${1:-}" in
+    tune|--tune|apply)
+        detect_and_tune
+        ;;
+    status|--status)
+        show_status
+        ;;
+    *)
+        echo "Usage: ranata-io-tune [tune|status]"
+        ;;
+esac

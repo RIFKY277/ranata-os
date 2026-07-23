@@ -1,13 +1,18 @@
 [Unit]
-Description=Ranata Gaming Mode — Performance Optimization
+Description=Ranata Gaming Mode — Auto-detect & optimize for games
 Documentation=https://ranata.org/docs/gaming
-After=multi-user.target
+After=multi-user.target graphical.target
+Wants=graphical.target
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/usr/local/bin/ranata-tune --gaming
-ExecStop=/usr/local/bin/ranata-tune --basic
+Type=simple
+ExecStart=/usr/local/bin/ranata-gamemode --daemon
+ExecStop=/usr/local/bin/ranata-gamemode --deactivate
+Restart=on-failure
+RestartSec=5
+Environment=DISPLAY=:0
+Environment=WAYLAND_DISPLAY=wayland-0
+User=%U
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target

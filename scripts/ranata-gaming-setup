@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-gaming-setup — Complete gaming environment setup
+#===========================================================
+# One-command setup for the full Ranata OS gaming stack:
+#   1. GPU driver detection + install
+#   2. Steam + Proton-GE + Wine
+#   3. GameMode + MangoHud + GOverlay
+#   4. I/O scheduler tuning
+#   5. Kernel gaming parameters
+#   6. Shader cache precompile
+#===========================================================
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+echo -e "${CYAN}${BOLD}"
+echo "╔══════════════════════════════════════════════════╗"
+echo "║     Ranata OS — Gaming Environment Setup         ║"
+echo "╚══════════════════════════════════════════════════╝"
+echo -e "${NC}"
+
+# Step 1: Install GPU drivers
+echo -e "\n${BOLD}[1/6]${NC} GPU Driver Detection & Installation"
+echo "─────────────────────────────────────────"
+if [ -f "$SCRIPT_DIR/ranata-gpu-detect" ]; then
+    bash "$SCRIPT_DIR/ranata-gpu-detect" install
+else
+    echo -e "${YELLOW}⚠ ranata-gpu-detect not found, skipping${NC}"
+fi
+
+# Step 2: Install gaming packages
+echo -e "\n${BOLD}[2/6]${NC} Installing Gaming Packages"
+echo "─────────────────────────────────────────"
+echo -e "${CYAN}→ Installing core gaming packages...${NC}"
+sudo pacman -S --noconfirm --needed \
+    steam \
+    gamemode lib32-gamemode \
+    mangohud lib32-mangohud \
+    goverlay \
+    lutris \
+    heroic-games-launcher \
+    wine-staging wine-mono wine-gecko \
+    winetricks \
+    protonup-qt \
+    vkbasalt lib32-vkbasalt \
+    gamescope \
+    dxvk-bin \
+    vkd3d-proton-bin \
+    gstreamer-vaapi \
+    libva-utils \
+    goverlay \
+    2>/dev/null || echo -e "${YELLOW}⚠ Some packages may not be available${NC}"
+
+echo -e "${GREEN}✓ Gaming packages installed${NC}"
+
+# Step 3: Configure GameMode
+echo -e "\n${BOLD}[3/6]${NC} Configuring GameMode"
+echo "─────────────────────────────────────────"
+if [ -f "$SCRIPT_DIR/../configs/gaming/gamemode.ini" ]; then
+    sudo mkdir -p /etc
+    sudo cp "$SCRIPT_DIR/../configs/gaming/gamemode.ini" /etc/gamemode.ini
+    echo -e "${GREEN}✓ GameMode configured${NC}"
+else
+    echo -e "${YELLOW}⚠ gamemode.ini not found${NC}"
+fi
+
+# Enable GameMode service
+sudo systemctl enable --now gamemoded.service 2>/dev/null || true
+
+# Step 4: Configure MangoHud
+echo -e "\n${BOLD}[4/6]${NC} Configuring MangoHud"
+echo "─────────────────────────────────────────"
+if [ -f "$SCRIPT_DIR/../configs/gaming/MangoHud.conf" ]; then
+    mkdir -p "$HOME/.config/MangoHud"
+    cp "$SCRIPT_DIR/../configs/gaming/MangoHud.conf" "$HOME/.config/MangoHud/MangoHud.conf"
+    echo -e "${GREEN}✓ MangoHud configured${NC}"
+else
+    echo -e "${YELLOW}⚠ MangoHud.conf not found${NC}"
+fi
+
+# Step 5: I/O scheduler tuning
+echo -e "\n${BOLD}[5/6]${NC} I/O Scheduler Tuning"
+echo "─────────────────────────────────────────"
+if [ -f "$SCRIPT_DIR/ranata-io-tune" ]; then
+    sudo bash "$SCRIPT_DIR/ranata-io-tune" tune
+else
+    echo -e "${YELLOW}⚠ ranata-io-tune not found${NC}"
+fi
+
+# Step 6: Apply gaming sysctl
+echo -e "\n${BOLD}[6/6]${NC} Applying Kernel Gaming Parameters"
+echo "─────────────────────────────────────────"
+if [ -f "$SCRIPT_DIR/../configs/kernel/sysctl-gaming.conf" ]; then
+    sudo cp "$SCRIPT_DIR/../configs/kernel/sysctl-gaming.conf" /etc/sysctl.d/98-ranata-gaming.conf
+    sudo sysctl -p /etc/sysctl.d/98-ranata-gaming.conf 2>/dev/null || true
+    echo -e "${GREEN}✓ Kernel gaming parameters applied${NC}"
+else
+    echo -e "${YELLOW}⚠ sysctl-gaming.conf not found${NC}"
+fi
+
+# Install gamemode daemon
+if [ -f "$SCRIPT_DIR/ranata-gamemode" ]; then
+    sudo cp "$SCRIPT_DIR/ranata-gamemode" /usr/local/bin/ranata-gamemode
+    sudo chmod +x /usr/local/bin/ranata-gamemode
+fi
+
+# Install Proton-GE
+echo -e "\n${BOLD}[Bonus]${NC} Installing Proton-GE & Wine-GE"
+if [ -f "$SCRIPT_DIR/ranata-proton-setup" ]; then
+    bash "$SCRIPT_DIR/ranata-proton-setup" all
+fi
+
+echo ""
+echo -e "${GREEN}${BOLD}╔══════════════════════════════════════════════════╗${NC}"
+echo -e "${GREEN}${BOLD}║   ✓ Ranata Gaming Setup Complete!                ║${NC}"
+echo -e "${GREEN}${BOLD}╚══════════════════════════════════════════════════╝${NC}"
+echo ""
+echo "  Next steps:"
+echo "  1. Launch Steam:  steam"
+echo "  2. Run ProtonUp-Qt to manage Proton versions: protonup-qt"
+echo "  3. Enable MangoHud per game: mangohud %command%"
+echo "  4. Start gaming monitor: ranata-vram-monitor"
+echo "  5. Start gaming mode daemon: ranata-gamemode --daemon"
+echo ""

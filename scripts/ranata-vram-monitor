@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-vram-monitor — VRAM/RAM/GPU overlay for gaming
+#===========================================================
+# Lightweight terminal-based monitor showing:
+#   VRAM usage, GPU temp/clocks, RAM usage, CPU usage
+# Designed to run alongside games in a terminal
+#===========================================================
+set -euo pipefail
+
+BOLD='\033[1m'
+CYAN='\033[0;36m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+RED='\033[0;31m'
+PURPLE='\033[0;35m'
+NC='\033[0m'
+
+# Color thresholds
+color_value() {
+    local val=$1
+    local max=$2
+    local pct=$(( val * 100 / max ))
+    if [ "$pct" -lt 50 ]; then
+        echo -ne "${GREEN}"
+    elif [ "$pct" -lt 80 ]; then
+        echo -ne "${YELLOW}"
+    else
+        echo -ne "${RED}"
+    fi
+}
+
+vram_nvidia() {
+    if command -v nvidia-smi &>/dev/null; then
+        nvidia-smi --query-gpu=memory.used,memory.total,temperature.gpu,utilization.gpu,clocks.sm,power.draw \
+            --format=csv,noheader,nounits 2>/dev/null | while IFS=',' read -r used total temp util clock power; do
+            used=$(echo "$used" | xargs)
+            total=$(echo "$total" | xargs)
+            temp=$(echo "$temp" | xargs)
+            util=$(echo "$util" | xargs)
+            clock=$(echo "$clock" | xargs)
+            power=$(echo "$power" | xargs)
+
+            vram_color=$(color_value "$used" "$total")
+            temp_color=$(color_value "$temp" 85)
+            util_color=$(color_value "$util" 100)
+
+            echo -ne "${BOLD}GPU:${NC} "
+            echo -ne "${vram_color}VRAM ${used}/${total}MB${NC} | "
+            echo -ne "${temp_color}${temp}°C${NC} | "
+            echo -ne "${util_color}${util}%${NC} | "
+            echo -ne "${clock}MHz | ${power}W"
+            echo ""
+        done
+    fi
+}
+
+vram_amd() {
+    for gpu in /sys/class/drm/card*/device/; do
+        [ -d "$gpu" ] || continue
+        if [ -f "$gpu/mem_info_vram_used" ]; then
+            used=$(cat "$gpu/mem_info_vram_used" 2>/dev/null)
+            total=$(cat "$gpu/mem_info_vram_total" 2>/dev/null)
+            used_mb=$(( used / 1048576 ))
+            total_mb=$(( total / 1048576 ))
+            vram_color=$(color_value "$used_mb" "$total_mb")
+            echo -ne "${BOLD}GPU:${NC} ${vram_color}VRAM ${used_mb}/${total_mb}MB${NC}"
+        fi
+        if [ -f "$gpu/hwmon/hwmon*/temp1_input" ]; then
+            temp=$(cat "$gpu"/hwmon/hwmon*/temp1_input 2>/dev/null | head -1)
+            temp_c=$(( temp / 1000 ))
+            temp_color=$(color_value "$temp_c" 85)
+            echo -ne " | ${temp_color}${temp_c}°C${NC}"
+        fi
+        echo ""
+    done
+}
+
+ram_usage() {
+    total=$(grep MemTotal /proc/meminfo | awk '{print $2}')
+    available=$(grep MemAvailable /proc/meminfo | awk '{print $2}')
+    used=$(( total - available ))
+    total_mb=$(( total / 1024 ))
+    used_mb=$(( used / 1024 ))
+    ram_color=$(color_value "$used_mb" "$total_mb")
+    echo -ne "${BOLD}RAM:${NC} ${ram_color}${used_mb}/${total_mb}MB${NC}"
+}
+
+cpu_usage() {
+    # Average CPU usage over 1 second
+    read -r cpu user nice system idle iowait irq softirq steal < /proc/stat
+    sleep 1
+    read -r cpu2 user2 nice2 system2 idle2 iowait2 irq2 softirq2 steal2 < /proc/stat
+
+    total1=$(( user + nice + system + idle + iowait + irq + softirq + steal ))
+    total2=$(( user2 + nice2 + system2 + idle2 + iowait2 + irq2 + softirq2 + steal2 ))
+    idle1=$(( idle + iowait ))
+    idle2=$(( idle2 + iowait2 ))
+
+    total_diff=$(( total2 - total1 ))
+    idle_diff=$(( idle2 - idle1 ))
+    usage=$(( (total_diff - idle_diff) * 100 / total_diff ))
+
+    cpu_color=$(color_value "$usage" 100)
+    echo -ne "${BOLD}CPU:${NC} ${cpu_color}${usage}%${NC}"
+}
+
+zram_usage() {
+    if [ -f /sys/block/zram0/disksize ]; then
+        total=$(cat /sys/block/zram0/disksize)
+        used=$(grep MemTotal /proc/meminfo | awk '{print $2}')
+        # zram uses compressed data
+        if [ -f /sys/block/zram0/compr_data_size ]; then
+            compr=$(cat /sys/block/zram0/compr_data_size)
+            compr_mb=$(( compr / 1048576 ))
+            echo -ne " | ${PURPLE}zram: ${compr_mb}MB${NC}"
+        fi
+    fi
+}
+
+fps_overlay() {
+    # Check if MangoHud is running
+    if pgrep -x mangohud &>/dev/null; then
+        echo -ne " | ${CYAN}MangoHud: ON${NC}"
+    fi
+}
+
+# Main loop
+main() {
+    echo -e "${PURPLE}${BOLD}╔══════════════════════════════════════╗${NC}"
+    echo -e "${PURPLE}${BOLD}║${NC}  ${BOLD}Ranata VRAM/RAM Monitor${NC}          ${PURPLE}${BOLD}║${NC}"
+    echo -e "${PURPLE}${BOLD}╚══════════════════════════════════════╝${NC}"
+    echo "  Press Ctrl+C to exit"
+    echo ""
+
+    trap 'echo -e "\n${GREEN}Monitor stopped${NC}"; exit 0' INT TERM
+
+    while true; do
+        # Clear and reprint
+        tput cup 4 0 2>/dev/null || true
+
+        # GPU info
+        if command -v nvidia-smi &>/dev/null; then
+            vram_nvidia
+        elif [ -d /sys/class/drm/card0/device/ ]; then
+            vram_amd
+        else
+            echo -e "${YELLOW}No GPU detected${NC}"
+        fi
+        echo ""
+
+        # RAM + CPU
+        ram_usage
+        echo -n " | "
+        cpu_usage
+        zram_usage
+        fps_overlay
+        echo ""
+
+        # Divider
+        echo "────────────────────────────────────────"
+
+        sleep 2
+    done
+}
+
+case "${1:-}" in
+    monitor|--monitor|run)
+        main
+        ;;
+    once|--once)
+        vram_nvidia 2>/dev/null || vram_amd 2>/dev/null || echo "No GPU"
+        ram_usage
+        echo ""
+        cpu_usage
+        echo ""
+        ;;
+    *)
+        echo "Usage: ranata-vram-monitor [monitor|once]"
+        ;;
+esac

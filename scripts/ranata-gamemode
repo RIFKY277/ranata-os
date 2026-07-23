@@ -1,0 +1,269 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-gamemode — Gaming Mode Daemon
+#===========================================================
+# Auto-detects when a game is running and applies:
+#   - CPU governor → performance
+#   - GPU → max clocks
+#   - I/O scheduler → kyber/bfq
+#   - Compositor → unredirect fullscreen
+#   - Background services → paused
+#   - Network → optimized buffers
+#===========================================================
+set -euo pipefail
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+RED='\033[0;31m'
+NC='\033[0m'
+
+# Game detection: processes that trigger gaming mode
+GAME_PROCESSES=(
+    "steam"
+    "Steam"
+    "steamwebhelper"
+    "hl2_linux"        # Source engine
+    "cs2"
+    "dota2"
+    "r5apex"           # Apex Legends
+    "witcher3"
+    "Cyberpunk2077"
+    "eldenring"
+    "GTA5"
+    "RedDeadRedemption2"
+    "Overwatch"
+    "VALORANT-Win64-Shipping"
+    "League of Legends"
+    "minecraft"
+    "java"             # (Minecraft launcher, checked via window title)
+    "lutris"
+    "heroic"
+    "wine"
+    "wine64"
+    "proton"
+    "gamescope"
+    "mangohud"
+)
+
+# Current state
+GAMING_MODE=0
+SAVED_GOVERNOR=""
+SAVED_ENERGY_PERF=""
+
+save_system_state() {
+    # Save CPU governor
+    if [ -f /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor ]; then
+        SAVED_GOVERNOR=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)
+    fi
+
+    # Save energy performance preference
+    if [ -f /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference ]; then
+        SAVED_ENERGY_PERF=$(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference)
+    fi
+}
+
+apply_gaming_profile() {
+    echo -e "${CYAN}→ Activating gaming mode...${NC}"
+
+    # CPU: performance governor
+    for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+        [ -f "$cpu" ] && echo performance > "$cpu" 2>/dev/null || true
+    done
+
+    # CPU: energy performance preference
+    for cpu in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+        [ -f "$cpu" ] && echo performance > "$cpu" 2>/dev/null || true
+    done
+
+    # CPU: disable C-states deeper than C1
+    for cpu in /sys/devices/system/cpu/cpu*/power/pm_qos_resume_latency_us; do
+        [ -f "$cpu" ] && echo 0 > "$cpu" 2>/dev/null || true
+    done
+
+    # GPU: NVIDIA max clocks
+    if command -v nvidia-smi &>/dev/null; then
+        nvidia-smi -pm 1 2>/dev/null || true
+        nvidia-smi -acp UNRESTRICTED 2>/dev/null || true
+        for gpu in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
+            echo high > "$gpu" 2>/dev/null || true
+        done
+    fi
+
+    # GPU: AMD performance level
+    for gpu in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
+        [ -f "$gpu" ] && echo high > "$gpu" 2>/dev/null || true
+    done
+
+    # I/O scheduler: kyber for NVMe, bfq for others
+    for dev in /sys/block/{nvme*,sd*,vd*}/queue/scheduler; do
+        if [ -f "$dev" ]; then
+            case "$dev" in
+                *nvme*) echo kyber > "$dev" 2>/dev/null || true ;;
+                *)      echo bfq   > "$dev" 2>/dev/null || true ;;
+            esac
+        fi
+    done
+
+    # I/O: reduce read-ahead for gaming (random reads)
+    for dev in /sys/block/{nvme*,sd*,vd*}/queue/read_ahead_kb; do
+        [ -f "$dev" ] && echo 128 > "$dev" 2>/dev/null || true
+    done
+
+    # GPU: set higher power limit
+    for pl in /sys/class/drm/card*/device/hwmon/hwmon*/power1_cap; do
+        if [ -f "$pl" ]; then
+            MAX=$(cat "${pl%_cap}_max" 2>/dev/null || echo 0)
+            [ "$MAX" -gt 0 ] && echo "$MAX" > "$pl" 2>/dev/null || true
+        fi
+    done
+
+    # Compositor: unredirect fullscreen (Hyprland)
+    if pgrep -x Hyprland &>/dev/null; then
+        hyprctl keyword misc:no_direct_scanout false 2>/dev/null || true
+        hyprctl keyword misc:vfr false 2>/dev/null || true
+    fi
+
+    # KDE: disable compositor for fullscreen
+    if pgrep -x kwin_wayland &>/dev/null; then
+        kwriteconfig6 --file kwinrc --group Compositing --key Enabled false 2>/dev/null || true
+        dbus-send --type=signal /KWin org.kde.KWin.reloadConfig 2>/dev/null || true
+    fi
+
+    # Apply gaming sysctl
+    if [ -f /etc/sysctl.d/98-ranata-gaming.conf ]; then
+        sysctl -p /etc/sysctl.d/98-ranata-gaming.conf 2>/dev/null || true
+    fi
+
+    # Apply huge pages
+    echo 128 > /proc/sys/vm/nr_hugepages 2>/dev/null || true
+
+    echo -e "${GREEN}✓ Gaming mode activated${NC}"
+}
+
+restore_system_state() {
+    echo -e "${YELLOW}→ Restoring normal mode...${NC}"
+
+    # Restore CPU governor
+    if [ -n "${SAVED_GOVERNOR:-}" ]; then
+        for cpu in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+            [ -f "$cpu" ] && echo "$SAVED_GOVERNOR" > "$cpu" 2>/dev/null || true
+        done
+    fi
+
+    # Restore energy performance preference
+    if [ -n "${SAVED_ENERGY_PERF:-}" ]; then
+        for cpu in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+            [ -f "$cpu" ] && echo "$SAVED_ENERGY_PERF" > "$cpu" 2>/dev/null || true
+        done
+    fi
+
+    # Restore I/O scheduler
+    for dev in /sys/block/{nvme*,sd*,vd*}/queue/scheduler; do
+        if [ -f "$dev" ]; then
+            case "$dev" in
+                *nvme*) echo "kyber [mq-deadline]" > "$dev" 2>/dev/null || true ;;
+                *)      echo "bfq" > "$dev" 2>/dev/null || true ;;
+            esac
+        fi
+    done
+
+    # Restore compositor
+    if pgrep -x Hyprland &>/dev/null; then
+        hyprctl keyword misc:no_direct_scanout true 2>/dev/null || true
+        hyprctl keyword misc:vfr true 2>/dev/null || true
+    fi
+
+    if pgrep -x kwin_wayland &>/dev/null; then
+        kwriteconfig6 --file kwinrc --group Compositing --key Enabled true 2>/dev/null || true
+        dbus-send --type=signal /KWin org.kde.KWin.reloadConfig 2>/dev/null || true
+    fi
+
+    # Restore default sysctl
+    if [ -f /etc/sysctl.d/99-ranata.conf ]; then
+        sysctl -p /etc/sysctl.d/99-ranata.conf 2>/dev/null || true
+    fi
+
+    # Release huge pages
+    echo 0 > /proc/sys/vm/nr_hugepages 2>/dev/null || true
+
+    echo -e "${GREEN}✓ Normal mode restored${NC}"
+}
+
+is_game_running() {
+    for proc in "${GAME_PROCESSES[@]}"; do
+        if pgrep -x "$proc" &>/dev/null; then
+            return 0
+        fi
+    done
+
+    # Check for Steam games (non-Steam processes launched by Steam)
+    if pgrep -f "steamapps/common" &>/dev/null; then
+        return 0
+    fi
+
+    # Check for Proton/Wine games
+    if pgrep -f "Proton" &>/dev/null && ! pgrep -x "proton" &>/dev/null; then
+        return 0
+    fi
+
+    # Check GameMode running
+    if pgrep -x "gamemoded" &>/dev/null; then
+        return 0
+    fi
+
+    return 1
+}
+
+# Main loop
+main() {
+    echo -e "${CYAN}Ranata Gaming Mode Daemon${NC}"
+    echo "  Monitoring for game processes..."
+    echo "  Press Ctrl+C to stop"
+    echo ""
+
+    save_system_state
+
+    trap 'restore_system_state; exit 0' INT TERM
+
+    while true; do
+        if is_game_running; then
+            if [ "$GAMING_MODE" -eq 0 ]; then
+                GAMING_MODE=1
+                apply_gaming_profile
+            fi
+        else
+            if [ "$GAMING_MODE" -eq 1 ]; then
+                GAMING_MODE=0
+                restore_system_state
+            fi
+        fi
+        sleep 2
+    done
+}
+
+# CLI
+case "${1:-}" in
+    --daemon|--start|start)
+        main
+        ;;
+    --check|status)
+        if is_game_running; then
+            echo "Gaming mode: ACTIVE"
+            exit 0
+        else
+            echo "Gaming mode: inactive"
+            exit 1
+        fi
+        ;;
+    --activate|on)
+        save_system_state
+        apply_gaming_profile
+        ;;
+    --deactivate|off)
+        restore_system_state
+        ;;
+    *)
+        echo "Usage: ranata-gamemode [--daemon|--check|--activate|--deactivate]"
+        ;;
+esac

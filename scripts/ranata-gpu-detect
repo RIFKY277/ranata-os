@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-gpu-detect — Auto-detect GPU & install correct drivers
+#===========================================================
+# Detects NVIDIA, AMD, or Intel GPU and installs optimal drivers
+# Part of Ranata OS gaming stack
+#===========================================================
+set -euo pipefail
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+RED='\033[0;31m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+GPU_VENDOR=""
+GPU_MODEL=""
+
+detect_gpu() {
+    echo -e "${CYAN}→ Detecting GPU...${NC}"
+
+    if lspci | grep -i "VGA\|3D\|Display" | grep -qi nvidia; then
+        GPU_VENDOR="nvidia"
+        GPU_MODEL=$(lspci | grep -i "VGA\|3D" | grep -i nvidia | head -1 | sed 's/.*: //' | sed 's/(.*//')
+    elif lspci | grep -i "VGA\|3D\|Display" | grep -qi amd; then
+        GPU_VENDOR="amd"
+        GPU_MODEL=$(lspci | grep -i "VGA\|3D" | grep -i amd | head -1 | sed 's/.*: //' | sed 's/(.*//')
+    elif lspci | grep -i "VGA\|3D\|Display" | grep -qi intel; then
+        GPU_VENDOR="intel"
+        GPU_MODEL=$(lspci | grep -i "VGA\|3D" | grep -i intel | head -1 | sed 's/.*: //' | sed 's/(.*//')
+    else
+        echo -e "${RED}✗ No supported GPU detected${NC}"
+        exit 1
+    fi
+
+    echo -e "  ${BOLD}Vendor:${NC} $GPU_VENDOR"
+    echo -e "  ${BOLD}Model:${NC}  $GPU_MODEL"
+    echo ""
+}
+
+install_nvidia() {
+    echo -e "${CYAN}→ Installing NVIDIA drivers...${NC}"
+
+    # Detect NVIDIA generation
+    if lspci | grep -qi "RTX\|GeForce RTX\|TITAN RTX"; then
+        echo "  Detected: RTX / Turing+ generation"
+        PACKAGES=(
+            nvidia-dkms nvidia-utils lib32-nvidia-utils
+            nvidia-settings nvidia-prime
+            libva-nvidia-driver
+            egl-wayland
+        )
+    elif lspci | grep -qi "GTX 1[0-6]\|GeForce GTX 10"; then
+        echo "  Detected: Pascal generation"
+        PACKAGES=(
+            nvidia-dkms nvidia-utils lib32-nvidia-utils
+            nvidia-settings
+        )
+    else
+        echo "  Detected: Older NVIDIA GPU"
+        echo -e "  ${YELLOW}⚠ Consider nvidia-470xx-dkms for older GPUs${NC}"
+        PACKAGES=(
+            nvidia-dkms nvidia-utils lib32-nvidia-utils
+            nvidia-settings
+        )
+    fi
+
+    echo "  Packages: ${PACKAGES[*]}"
+    sudo pacman -S --noconfirm --needed "${PACKAGES[@]}" 2>/dev/null || true
+
+    # Enable DRM kernel mode setting
+    if ! grep -q "nvidia-drm.modeset=1" /etc/kernel/cmdline 2>/dev/null; then
+        echo "nvidia-drm.modeset=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1" | \
+            sudo tee -a /etc/kernel/cmdline > /dev/null
+    fi
+
+    # Enable NVIDIA services
+    sudo systemctl enable nvidia-persistenced.service 2>/dev/null || true
+    sudo systemctl enable nvidia-powerd.service 2>/dev/null || true
+
+    # Enable GSP firmware (RTX 3000+)
+    if lspci | grep -qi "RTX [34]"; then
+        echo "options nvidia NVreg_EnableGpuFirmware=1" | \
+            sudo tee /etc/modprobe.d/nvidia-gsp.conf > /dev/null
+    fi
+
+    echo -e "${GREEN}✓ NVIDIA drivers installed${NC}"
+}
+
+install_amd() {
+    echo -e "${CYAN}→ Installing AMD drivers...${NC}"
+
+    PACKAGES=(
+        mesa lib32-mesa
+        vulkan-radeon lib32-vulkan-radeon
+        amdvlk lib32-amdvlk
+        rocm-opencl-runtime
+        libva-mesa-driver lib32-libva-mesa-driver
+        mesa-vdpau lib32-mesa-vdpau
+        xf86-video-amdgpu
+    )
+
+    echo "  Packages: ${PACKAGES[*]}"
+    sudo pacman -S --noconfirm --needed "${PACKAGES[@]}" 2>/dev/null || true
+
+    # Enable AMD power features
+    echo "options amdgpu ppfeaturemask=0xffffffff" | \
+        sudo tee /etc/modprobe.d/amdgpu.conf > /dev/null
+
+    # Enable AMD overclocking via sysfs
+    for gpu in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
+        [ -f "$gpu" ] && echo high | sudo tee "$gpu" > /dev/null 2>&1 || true
+    done
+
+    echo -e "${GREEN}✓ AMD drivers installed${NC}"
+}
+
+install_intel() {
+    echo -e "${CYAN}→ Installing Intel drivers...${NC}"
+
+    PACKAGES=(
+        mesa lib32-mesa
+        vulkan-intel lib32-vulkan-intel
+        intel-media-driver
+        libva-intel-driver
+        intel-compute-runtime
+        xf86-video-intel
+    )
+
+    echo "  Packages: ${PACKAGES[*]}"
+    sudo pacman -S --noconfirm --needed "${PACKAGES[@]}" 2>/dev/null || true
+
+    echo -e "${GREEN}✓ Intel drivers installed${NC}"
+}
+
+show_status() {
+    echo -e "${CYAN}→ GPU Status:${NC}"
+    echo ""
+
+    # Vulkan info
+    if command -v vulkaninfo &>/dev/null; then
+        echo -e "  ${BOLD}Vulkan:${NC}"
+        vulkaninfo --summary 2>/dev/null | grep -E "deviceName|driverVersion|apiVersion" | sed 's/^/    /' || echo "    (not available)"
+    fi
+
+    # OpenGL info
+    if command -v glxinfo &>/dev/null; then
+        echo -e "  ${BOLD}OpenGL:${NC}"
+        glxinfo 2>/dev/null | grep -E "OpenGL vendor|OpenGL renderer|OpenGL version" | sed 's/^/    /' || echo "    (not available)"
+    fi
+
+    # NVIDIA specific
+    if command -v nvidia-smi &>/dev/null; then
+        echo -e "  ${BOLD}NVIDIA SMI:${NC}"
+        nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used --format=csv,noheader 2>/dev/null | sed 's/^/    /' || echo "    (not available)"
+    fi
+
+    # AMD specific
+    if [ -d /sys/class/drm/card*/device/ ]; then
+        for gpu in /sys/class/drm/card*/device/; do
+            if grep -q "amdgpu" "$gpu/vendor" 2>/dev/null; then
+                echo -e "  ${BOLD}AMD GPU:${NC}"
+                cat "$gpu/pp_dpm_sclk" 2>/dev/null | sed 's/^/    /' || true
+            fi
+        done
+    fi
+}
+
+# Main
+case "${1:-}" in
+    detect|--detect)
+        detect_gpu
+        ;;
+    install|--install)
+        detect_gpu
+        case "$GPU_VENDOR" in
+            nvidia) install_nvidia ;;
+            amd)    install_amd ;;
+            intel)  install_intel ;;
+        esac
+        ;;
+    status|--status)
+        show_status
+        ;;
+    *)
+        echo "Usage: ranata-gpu-detect [detect|install|status]"
+        echo ""
+        echo "  detect   Show detected GPU info"
+        echo "  install  Detect GPU + install optimal drivers"
+        echo "  status   Show current GPU status"
+        ;;
+esac

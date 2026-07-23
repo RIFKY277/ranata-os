@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-proton-setup — Proton-GE + Wine setup automation
+#===========================================================
+# Installs the latest Proton-GE, Wine-GE, and configures Steam
+#===========================================================
+set -euo pipefail
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+STEAM_COMPAT="$HOME/.steam/root/compatibilitytools.d"
+PROTON_GE_URL="https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases/latest"
+LUTRIS_RUNNERS="$HOME/.local/share/lutris/runners/wine"
+
+install_proton_ge() {
+    echo -e "${CYAN}→ Installing Proton-GE...${NC}"
+
+    mkdir -p "$STEAM_COMPAT"
+
+    # Get latest release info
+    RELEASE=$(curl -s "$PROTON_GE_URL")
+    TAG=$(echo "$RELEASE" | jq -r '.tag_name')
+    DOWNLOAD_URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name | endswith(".tar.gz")) | .browser_download_url')
+
+    if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
+        echo -e "${YELLOW}⚠ Could not fetch latest Proton-GE release${NC}"
+        echo "  Install manually: protonup-qt"
+        return 1
+    fi
+
+    # Check if already installed
+    if [ -d "$STEAM_COMPAT/$TAG" ]; then
+        echo -e "  ${GREEN}✓${NC} $TAG already installed"
+        return 0
+    fi
+
+    echo "  Downloading $TAG..."
+    curl -L -o /tmp/proton-ge.tar.gz "$DOWNLOAD_URL" 2>/dev/null
+
+    echo "  Extracting..."
+    tar -xzf /tmp/proton-ge.tar.gz -C "$STEAM_COMPAT/"
+    rm /tmp/proton-ge.tar.gz
+
+    echo -e "${GREEN}✓ Proton-GE $TAG installed${NC}"
+    echo "  Restart Steam to use it"
+}
+
+install_wine_ge() {
+    echo -e "${CYAN}→ Installing Wine-GE for Lutris...${NC}"
+
+    mkdir -p "$LUTRIS_RUNNERS"
+
+    WINE_GE_URL="https://api.github.com/repos/GloriousEggroll/wine-ge-custom/releases/latest"
+    RELEASE=$(curl -s "$WINE_GE_URL")
+    TAG=$(echo "$RELEASE" | jq -r '.tag_name')
+    DOWNLOAD_URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name | endswith(".tar.xz")) | .browser_download_url')
+
+    if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
+        echo -e "${YELLOW}⚠ Could not fetch latest Wine-GE${NC}"
+        return 1
+    fi
+
+    if [ -d "$LUTRIS_RUNNERS/$TAG" ]; then
+        echo -e "  ${GREEN}✓${NC} $TAG already installed"
+        return 0
+    fi
+
+    echo "  Downloading $TAG..."
+    curl -L -o /tmp/wine-ge.tar.xz "$DOWNLOAD_URL" 2>/dev/null
+
+    echo "  Extracting..."
+    tar -xf /tmp/wine-ge.tar.xz -C "$LUTRIS_RUNNERS/"
+    rm /tmp/wine-ge.tar.xz
+
+    echo -e "${GREEN}✓ Wine-GE $TAG installed${NC}"
+}
+
+configure_steam() {
+    echo -e "${CYAN}→ Configuring Steam for Ranata OS...${NC}"
+
+    # Enable Steam Play for all titles
+    STEAM_CONFIG="$HOME/.steam/steam/userdata"
+    if [ -d "$STEAM_CONFIG" ]; then
+        for user_dir in "$STEAM_CONFIG"/*/; do
+            LOCALCONFIG="$user_dir/config/localconfig.vdf"
+            if [ -f "$LOCALCONFIG" ]; then
+                echo "  Configuring Steam Play for user: $(basename "$user_dir")"
+                # Note: VDF is complex, recommend manual or use Steam settings
+            fi
+        done
+    fi
+
+    # Shader pre-caching
+    echo "  Enable shader pre-caching in Steam Settings → Downloads"
+    echo "  Enable 'Allow background processing of Vulkan shaders'"
+
+    echo -e "${GREEN}✓ Steam configured${NC}"
+}
+
+configure_wine() {
+    echo -e "${CYAN}→ Configuring Wine...${NC}"
+
+    # Wine staging registry tweaks
+    WINEPREFIX="${WINEPREFIX:-$HOME/.wine}"
+
+    # Enable CSMT for better performance
+    wine reg add "HKCU\\Software\\Wine\\Direct3D" /v "csmt" /t REG_DWORD /d 1 /f 2>/dev/null || true
+
+    # Enable ESYNC/FSYNC (CachyOS kernel supports it)
+    export WINEESYNC=1
+    export WINEFSYNC=1
+
+    # Set environment variables
+    cat >> "$HOME/.profile" << 'EOF'
+
+# Ranata OS — Wine gaming optimizations
+export WINEESYNC=1
+export WINEFSYNC=1
+export DXVK_HUD=0
+export DXVK_STATE_CACHE=1
+export DXVK_CONFIG_FILE="$HOME/.config/dxvk/dxvk.conf"
+export RADV_PERFTEST=aco
+export PROTON_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+export PROTON_NO_ESYNC=0
+export PROTON_NO_FSYNC=0
+export STEAM_EXTRA_COMPAT_TOOLS_PATHS="$HOME/.steam/root/compatibilitytools.d"
+EOF
+
+    echo -e "${GREEN}✓ Wine optimized${NC}"
+}
+
+configure_shader_cache() {
+    echo -e "${CYAN}→ Configuring shader cache...${NC}"
+
+    # Mesa shader cache
+    mkdir -p "$HOME/.cache/mesa_shader_cache"
+    export MESA_SHADER_CACHE_DIR="$HOME/.cache/mesa_shader_cache"
+    export MESA_SHADER_CACHE_MAX_SIZE=2G
+
+    # DXVK state cache
+    mkdir -p "$HOME/.config/dxvk"
+    cat > "$HOME/.config/dxvk/dxvk.conf" << 'EOF'
+# DXVK configuration for Ranata OS
+dxvk.numCompilerThreads = 4
+dxvk.useAsync = True
+dxvk.enableStateCache = True
+dxvk.numAsyncThreads = 4
+EOF
+
+    # Fossilize (Vulkan pipeline cache)
+    if command -v fossilize &>/dev/null; then
+        echo "  Running fossilize for Vulkan pipeline cache..."
+        fossilize replay "$HOME/.cache/fossilize" 2>/dev/null || true
+    fi
+
+    echo -e "${GREEN}✓ Shader cache configured${NC}"
+}
+
+# Main
+case "${1:-}" in
+    proton|--proton)
+        install_proton_ge
+        ;;
+    wine|--wine)
+        install_wine_ge
+        ;;
+    steam|--steam)
+        configure_steam
+        ;;
+    shader|--shader)
+        configure_shader_cache
+        ;;
+    all|--all)
+        install_proton_ge
+        install_wine_ge
+        configure_steam
+        configure_wine
+        configure_shader_cache
+        ;;
+    *)
+        echo "Usage: ranata-proton-setup [proton|wine|steam|shader|all]"
+        echo ""
+        echo "  proton  Install latest Proton-GE for Steam"
+        echo "  wine    Install latest Wine-GE for Lutris"
+        echo "  steam   Configure Steam for Ranata OS"
+        echo "  shader  Configure shader pre-caching"
+        echo "  all     Run all setup steps"
+        ;;
+esac

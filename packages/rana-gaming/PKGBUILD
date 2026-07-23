@@ -1,0 +1,102 @@
+# Ranata OS — PKGBUILD for rana-gaming meta package
+# Installs the complete gaming stack with Ranata OS optimizations
+
+pkgname=rana-gaming
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Ranata OS gaming meta package — Steam, Proton, GameMode, MangoHud, and optimizations"
+arch=('x86_64')
+url="https://ranata.org"
+license=('GPL3')
+depends=(
+    # Core gaming
+    'steam'
+    'gamemode'
+    'lib32-gamemode'
+    'mangohud'
+    'lib32-mangohud'
+    'goverlay'
+    'lutris'
+    'heroic-games-launcher'
+    'wine-staging'
+    'wine-mono'
+    'wine-gecko'
+    'winetricks'
+    'protonup-qt'
+    'vkbasalt'
+    'lib32-vkbasalt'
+    'gamescope'
+    'dxvk-bin'
+    'vkd3d-proton-bin'
+
+    # GPU drivers & Vulkan
+    'mesa'
+    'lib32-mesa'
+    'vulkan-icd-loader'
+    'lib32-vulkan-icd-loader'
+    'vulkan-tools'
+    'libva-utils'
+    'gstreamer-vaapi'
+
+    # Gaming optimizations
+    'linux-cachyos'
+    'zram-generator'
+    'irqbalance'
+
+    # Ranata tools
+    'rana-base'
+)
+optdepends=(
+    'nvidia-dkms: NVIDIA proprietary driver'
+    'nvidia-utils: NVIDIA userspace tools'
+    'vulkan-radeon: AMD Vulkan driver'
+    'lib32-vulkan-radeon: AMD 32-bit Vulkan'
+    'vulkan-intel: Intel Vulkan driver'
+    'lib32-vulkan-intel: Intel 32-bit Vulkan'
+    'fzf: Fuzzy finder for game launcher'
+    'noto-fonts-emoji: Emoji support in games'
+)
+source=(
+    "gamemode.ini"
+    "MangoHud.conf"
+    "sysctl-gaming.conf"
+    "ranata-gamemode"
+    "ranata-gpu-detect"
+    "ranata-proton-setup"
+    "ranata-io-tune"
+    "ranata-vram-monitor"
+    "ranata-gaming-setup"
+)
+sha256sums=('SKIP')
+
+package() {
+    # GameMode config
+    install -Dm644 "$srcdir/gamemode.ini" "$pkgdir/etc/gamemode.ini"
+
+    # MangoHud config
+    install -Dm644 "$srcdir/MangoHud.conf" "$pkgdir/etc/skel/.config/MangoHud/MangoHud.conf"
+
+    # Gaming sysctl
+    install -Dm644 "$srcdir/sysctl-gaming.conf" "$pkgdir/etc/sysctl.d/98-ranata-gaming.conf"
+
+    # Gaming scripts
+    install -Dm755 "$srcdir/ranata-gamemode" "$pkgdir/usr/local/bin/ranata-gamemode"
+    install -Dm755 "$srcdir/ranata-gpu-detect" "$pkgdir/usr/local/bin/ranata-gpu-detect"
+    install -Dm755 "$srcdir/ranata-proton-setup" "$pkgdir/usr/local/bin/ranata-proton-setup"
+    install -Dm755 "$srcdir/ranata-io-tune" "$pkgdir/usr/local/bin/ranata-io-tune"
+    install -Dm755 "$srcdir/ranata-vram-monitor" "$pkgdir/usr/local/bin/ranata-vram-monitor"
+    install -Dm755 "$srcdir/ranata-gaming-setup" "$pkgdir/usr/local/bin/ranata-gaming-setup"
+
+    # Systemd service for gaming mode daemon
+    install -Dm644 "$srcdir/../configs/system/ranata-gamemode.service" \
+        "$pkgdir/usr/lib/systemd/system/ranata-gamemode.service"
+}
+
+# Post-install: enable gaming services
+post_install() {
+    echo ":: Enabling GameMode service..."
+    systemctl enable gamemoded.service 2>/dev/null || true
+    echo ":: Run 'ranata-gaming-setup' to complete setup"
+    echo ":: Run 'ranata-gpu-detect install' to install GPU drivers"
+    echo ":: Run 'ranata-gamemode --daemon' to start gaming monitor"
+}
