@@ -1,0 +1,25 @@
+# Ranata OS — Arch Linux build environment
+# Used to build ISO inside Docker when not on native Arch
+FROM archlinux:latest
+
+# Update system and install build tools
+RUN pacman -Syu --noconfirm && \
+    pacman -S --noconfirm \
+        archiso \
+        base-devel \
+        git \
+        wget \
+        curl \
+        squashfs-tools \
+        libisoburn \
+        mtools \
+        dosfstools \
+        syslinux \
+        && pacman -Scc --noconfirm
+
+# Setup workspace
+WORKDIR /workspace
+VOLUME ["/workspace"]
+
+# Default command: build the ISO
+CMD ["mkarchiso", "-v", "-w", "/tmp/ranata-archiso", "-o", "/workspace/iso/out", "/workspace/iso/archiso"]

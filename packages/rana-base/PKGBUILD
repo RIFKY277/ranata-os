@@ -1,0 +1,67 @@
+# Ranata OS — PKGBUILD for rana-base meta package
+# Installs core Ranata OS configuration and branding
+
+pkgname=rana-base
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Ranata OS base package — branding, configs, and core scripts"
+arch=('x86_64')
+url="https://ranata.org"
+license=('GPL3')
+depends=(
+    'systemd'
+    'networkmanager'
+    'pipewire'
+    'wireplumber'
+    'pipewire-pulse'
+    'pipewire-alsa'
+    'mesa'
+    'zram-generator'
+    'btrfs-progs'
+    'plymouth'
+    'zsh'
+    'starship'
+    'fastfetch'
+)
+optdepends=(
+    'steam: Gaming platform'
+    'gamemode: Gaming performance optimization'
+    'mangohud: Gaming performance overlay'
+    'hyprland: Wayland compositor for gaming'
+    'plasma-meta: KDE Plasma desktop'
+    'neovim: Text editor'
+    'docker: Container runtime'
+    'rustup: Rust toolchain manager'
+)
+source=()
+sha256sums=()
+
+package() {
+    # Core scripts
+    install -Dm755 "$srcdir/../iso/archiso/airootfs/usr/local/bin/rana" "$pkgdir/usr/local/bin/rana"
+    install -Dm755 "$srcdir/../iso/archiso/airootfs/usr/local/bin/ranata-welcome" "$pkgdir/usr/local/bin/ranata-welcome"
+    install -Dm755 "$srcdir/../iso/archiso/airootfs/usr/local/bin/ranata-tune" "$pkgdir/usr/local/bin/ranata-tune"
+
+    # Branding
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/os-release" "$pkgdir/etc/os-release"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/lsb-release" "$pkgdir/etc/lsb-release"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/motd" "$pkgdir/etc/motd"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/issue" "$pkgdir/etc/issue"
+
+    # System configs
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/sysctl.d/99-ranata.conf" "$pkgdir/etc/sysctl.d/99-ranata.conf"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/modprobe.d/ranata.conf" "$pkgdir/etc/modprobe.d/ranata.conf"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/systemd/zram-generator.conf" "$pkgdir/etc/systemd/zram-generator.conf"
+
+    # Shell configs
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/skel/.bashrc" "$pkgdir/etc/skel/.bashrc"
+
+    # Plymouth
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/plymouth/plymouthd.conf" "$pkgdir/etc/plymouth/plymouthd.conf"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/usr/share/ranata/plymouth/themes/ranata/ranata.plymouth" "$pkgdir/usr/share/ranata/plymouth/themes/ranata/ranata.plymouth"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/usr/share/ranata/plymouth/themes/ranata/ranata.script" "$pkgdir/usr/share/ranata/plymouth/themes/ranata/ranata.script"
+
+    # Calamares
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/calamares/settings.conf" "$pkgdir/etc/calamares/settings.conf"
+    install -Dm644 "$srcdir/../iso/archiso/airootfs/etc/calamares/branding/ranata/branding.desc" "$pkgdir/etc/calamares/branding/ranata/branding.desc"
+}

@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+#===========================================================
+# rana — Ranata OS Package Manager (Phase 1: pacman wrapper)
+#===========================================================
+# Phase 1: Full pacman passthrough with Ranata branding
+# Phase 2: Replace with Rust implementation (transparent)
+#===========================================================
+
+set -euo pipefail
+
+RANA_VERSION="0.1.0"
+RANA_REPO="https://repo.ranata.org"
+
+# Colors
+BOLD='\033[1m'
+CYAN='\033[0;36m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+RED='\033[0;31m'
+MAGENTA='\033[0;35m'
+NC='\033[0m'
+
+rana_banner() {
+    echo -e "${MAGENTA}${BOLD}  rana ${RANA_VERSION}${NC} — ${CYAN}Ranata OS Package Manager${NC}"
+    echo    "  ─────────────────────────────────────────"
+}
+
+rana_help() {
+    rana_banner
+    echo ""
+    echo "  Usage: rana <command> [options] [package(s)]"
+    echo ""
+    echo "  Commands:"
+    echo "    install, i     Install package(s)"
+    echo "    remove, rm     Remove package(s)"
+    echo "    update, up     Sync database + upgrade all packages"
+    echo "    search, s      Search for packages"
+    echo "    info, if       Show package info"
+    echo "    list, ls       List installed packages"
+    echo "    clean, c       Clean package cache"
+    echo "    help, h        Show this help"
+    echo ""
+    echo "  Powered by pacman + [rana] repo"
+}
+
+case "${1:-help}" in
+    install|i)
+        shift
+        rana_banner
+        echo -e "${GREEN}→ Installing:${NC} $*"
+        sudo pacman -S --noconfirm "$@"
+        ;;
+    remove|rm)
+        shift
+        rana_banner
+        echo -e "${YELLOW}→ Removing:${NC} $*"
+        sudo pacman -Rns "$@"
+        ;;
+    update|up)
+        rana_banner
+        echo -e "${CYAN}→ Syncing databases...${NC}"
+        sudo pacman -Sy
+        echo -e "${GREEN}→ Upgrading packages...${NC}"
+        sudo pacman -Su --noconfirm
+        ;;
+    search|s)
+        shift
+        rana_banner
+        echo -e "${CYAN}→ Searching:${NC} $*"
+        pacman -Ss "$@"
+        ;;
+    info|if)
+        shift
+        rana_banner
+        pacman -Si "$@"
+        ;;
+    list|ls)
+        rana_banner
+        echo -e "${CYAN}→ Installed packages:${NC}"
+        pacman -Q
+        ;;
+    clean|c)
+        rana_banner
+        echo -e "${YELLOW}→ Cleaning package cache...${NC}"
+        sudo paccache -r
+        sudo pacman -Scc --noconfirm
+        ;;
+    help|h|--help|-h)
+        rana_help
+        ;;
+    *)
+        echo -e "${RED}Unknown command: $1${NC}"
+        rana_help
+        exit 1
+        ;;
+esac

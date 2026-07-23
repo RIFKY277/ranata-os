@@ -1,0 +1,13 @@
+[Unit]
+Description=Ranata Gaming Mode — Performance Optimization
+Documentation=https://ranata.org/docs/gaming
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/ranata-tune --gaming
+ExecStop=/usr/local/bin/ranata-tune --basic
+
+[Install]
+WantedBy=multi-user.target

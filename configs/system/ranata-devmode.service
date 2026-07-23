@@ -1,0 +1,13 @@
+[Unit]
+Description=Ranata Developer Mode — Dev Tools & Services
+Documentation=https://ranata.org/docs/developer
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/ranata-tune --dev
+ExecStop=/usr/local/bin/ranata-tune --basic
+
+[Install]
+WantedBy=multi-user.target

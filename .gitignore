@@ -1,0 +1,43 @@
+# Ranata OS — .gitignore
+
+# Build artifacts
+iso/out/
+*.iso
+*.img
+*.sfs
+*.squashfs
+
+# Rust
+rana/target/
+**/target/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# System
+.DS_Store
+Thumbs.db
+
+# Package cache
+repo/x86_64/*.pkg.tar*
+repo/rana.db*
+repo/rana.files*
+
+# Temporary
+/tmp/
+*.log
+*.bak
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Docker
+*.tar

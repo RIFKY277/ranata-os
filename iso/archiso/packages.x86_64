@@ -1,0 +1,131 @@
+#===========================================================
+# Ranata OS — Package List for Live ISO
+#===========================================================
+# Base system
+base
+base-devel
+linux-cachyos
+linux-cachyos-headers
+linux-firmware
+cachyos-firmware
+
+# Kernel & hardware
+amd-ucode
+intel-ucode
+btrfs-progs
+dosfstools
+e2fsprogs
+exfatprogs
+ntfs-3g
+xfsprogs
+zram-generator
+
+# Boot & init
+systemd
+systemd-boot
+mkinitcpio
+plymouth
+cryptsetup
+device-mapper
+lvm2
+mdadm
+
+# Networking
+networkmanager
+network-manager-applet
+iwd
+bluez
+bluez-utils
+openssh
+wget
+curl
+
+# Shell & terminal
+zsh
+fish
+bash-completion
+alacritty
+kitty
+tmux
+starship
+
+# Utilities
+sudo
+nano
+vim
+neovim
+git
+rsync
+htop
+btop
+fastfetch
+ripgrep
+fd
+bat
+exa
+fzf
+jq
+unzip
+p7zip
+xz
+
+# Gaming core (Phase 1: base only)
+steam
+gamemode
+mangohud
+wine-staging
+vulkan-radeon
+vulkan-intel
+lib32-vulkan-radeon
+lib32-vulkan-intel
+mesa
+lib32-mesa
+nvidia-dkms
+nvidia-utils
+lib32-nvidia-utils
+
+# Desktop Environments
+hyprland
+hyprpaper
+hyprlock
+hypridle
+waybar
+wofi
+dunst
+kitty
+qt5-wayland
+qt6-wayland
+xdg-desktop-portal-hyprland
+plasma-meta
+plasma-wayland-session
+sddm
+sddm-kcm
+kde-applications-meta
+dolphin
+konsole
+kate
+
+# Display manager
+sddm
+
+# Sound
+pipewire
+wireplumber
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+pavucontrol
+
+# Fonts
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+ttf-jetbrains-mono
+ttf-nerd-fonts-symbols
+
+# Installer
+calamares
+calamares-config
+
+# Rana tools
+rana-base
