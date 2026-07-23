@@ -1,0 +1,94 @@
+# Ranata OS — Global Gitignore
+# Path: ~/.gitignore_global
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Editor
+*.swp
+*.swo
+*~
+.session.vim
+.netrwhist
+*.nvimlog
+
+# IDE
+.idea/
+.vscode/
+*.sublime-workspace
+*.sublime-project
+
+# Build
+build/
+dist/
+target/
+out/
+*.o
+*.obj
+*.so
+*.dylib
+*.dll
+*.exe
+*.class
+*.jar
+*.war
+
+# Dependencies
+node_modules/
+vendor/
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+
+# Logs
+*.log
+*.log.*
+npm-debug.log*
+
+# Cache
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Docker
+.docker/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+
+# Kubernetes
+*.kubeconfig
+kubeconfig
+
+# Archives
+*.zip
+*.tar.gz
+*.tar.xz
+*.tgz
+*.7z
+
+# Large files
+*.iso
+*.img
+*.dmg
+*.ova
+*.ovf

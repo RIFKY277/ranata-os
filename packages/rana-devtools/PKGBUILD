@@ -1,0 +1,117 @@
+# Ranata OS — PKGBUILD for rana-devtools meta package
+# Complete developer toolchain: 50+ tools, dotfiles, databases, containers
+
+pkgname=rana-devtools
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Ranata OS developer meta package — 50+ dev tools, dotfiles, and configurations"
+arch=('x86_64')
+url="https://ranata.org"
+license=('GPL3')
+depends=(
+    # Language runtimes
+    'rustup' 'gcc' 'clang' 'cmake' 'ninja' 'meson' 'make'
+    'go' 'zig'
+    'python' 'python-pip' 'python-pipx' 'python-poetry' 'uv'
+    'nodejs' 'npm' 'pnpm'
+    'jdk-openjdk' 'gradle' 'maven'
+    'dotnet-sdk'
+
+    # Editors
+    'neovim' 'code' 'zed'
+
+    # Shell
+    'zsh' 'starship' 'kitty' 'alacritty' 'tmux'
+    'direnv' 'zoxide' 'fzf'
+    'exa' 'bat' 'ripgrep' 'fd' 'dust' 'duf' 'procs' 'btm'
+
+    # Git
+    'git' 'git-lfs' 'lazygit' 'github-cli' 'git-delta'
+    'pre-commit'
+
+    # Containers
+    'docker' 'docker-compose' 'docker-buildx'
+    'podman' 'podman-compose'
+    'kubectl' 'helm' 'k9s' 'kind' 'minikube'
+
+    # Databases
+    'postgresql' 'redis' 'sqlite' 'mariadb'
+
+    # Debugging
+    'gdb' 'lldb' 'valgrind' 'strace' 'ltrace'
+    'perf' 'htop' 'btop' 'iotop' 'nvtop'
+
+    # Networking
+    'curl' 'wget' 'httpie' 'jq' 'nmap' 'tcpdump'
+
+    # CI/CD
+    'act'
+
+    # Ranata base
+    'rana-base'
+)
+optdepends=(
+    'fish: Alternative shell'
+    'yarn: Alternative Node.js package manager'
+    'wireshark-qt: Network protocol analyzer'
+    'grpcurl: gRPC command-line tool'
+    'bruno: API testing client'
+    'postman-bin: API testing platform'
+    'intellij-idea-community: Java IDE'
+    'pycharm-community: Python IDE'
+    'clion: C/C++ IDE'
+    'rustrover: Rust IDE'
+    'goland: Go IDE'
+)
+source=(
+    "init.lua"
+    "lsp.lua"
+    ".zshrc"
+    "starship.toml"
+    ".tmux.conf"
+    ".gitconfig"
+    ".gitignore_global"
+    "daemon.json"
+    "hyprland.conf"
+    "kde-dev.conf"
+    "ranata-dev-setup"
+)
+sha256sums=('SKIP')
+
+package() {
+    # Neovim config
+    install -Dm644 "$srcdir/init.lua" "$pkgdir/etc/skel/.config/nvim/init.lua"
+    install -Dm644 "$srcdir/lsp.lua" "$pkgdir/etc/skel/.config/nvim/lua/lsp.lua"
+
+    # Zsh config
+    install -Dm644 "$srcdir/.zshrc" "$pkgdir/etc/skel/.zshrc"
+    install -Dm644 "$srcdir/starship.toml" "$pkgdir/etc/skel/.config/starship.toml"
+
+    # tmux config
+    install -Dm644 "$srcdir/.tmux.conf" "$pkgdir/etc/skel/.tmux.conf"
+
+    # Git config
+    install -Dm644 "$srcdir/.gitconfig" "$pkgdir/etc/skel/.gitconfig"
+    install -Dm644 "$srcdir/.gitignore_global" "$pkgdir/etc/skel/.gitignore_global"
+
+    # Docker config
+    install -Dm644 "$srcdir/daemon.json" "$pkgdir/etc/docker/daemon.json"
+
+    # Hyprland dev config
+    install -Dm644 "$srcdir/hyprland.conf" "$pkgdir/etc/skel/.config/hypr/hyprland.conf"
+
+    # KDE dev config
+    install -Dm644 "$srcdir/kde-dev.conf" "$pkgdir/etc/skel/.config/kde-dev.conf"
+
+    # Dev setup script
+    install -Dm755 "$srcdir/ranata-dev-setup" "$pkgdir/usr/local/bin/ranata-dev-setup"
+
+    # Zsh for root
+    install -Dm644 "$srcdir/.zshrc" "$pkgdir/root/.zshrc"
+}
+
+post_install() {
+    echo ":: Ranata Developer Tools installed!"
+    echo ":: Run 'ranata-dev-setup' to complete setup"
+    echo ":: Start coding: nvim, code, or zed"
+}

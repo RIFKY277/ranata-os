@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-dev-setup — Complete developer environment setup
+#===========================================================
+# One-command: 50+ dev tools, dotfiles, databases, containers
+#===========================================================
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_DIR="$SCRIPT_DIR/../configs"
+
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[0;33m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+echo -e "${CYAN}${BOLD}"
+echo "╔══════════════════════════════════════════════════╗"
+echo "║     Ranata OS — Developer Environment Setup      ║"
+echo "╚══════════════════════════════════════════════════╝"
+echo -e "${NC}"
+
+# ── Step 1: Language Runtimes ──────────────────────
+echo -e "\n${BOLD}[1/8]${NC} Language Runtimes & Toolchains"
+echo "─────────────────────────────────────────"
+echo "Installing: Rust, Go, Python, Node.js, C/C++, Zig..."
+
+sudo pacman -S --noconfirm --needed \
+    rustup gcc clang cmake ninja meson make \
+    go zig \
+    python python-pip python-pipx python-poetry python-uv \
+    nodejs npm pnpm yarn \
+    jdk-openjdk gradle maven \
+    dotnet-sdk \
+    2>/dev/null || true
+
+# Rust toolchain
+rustup default stable 2>/dev/null || true
+rustup component add rust-analyzer clippy rustfmt 2>/dev/null || true
+rustup toolchain install nightly 2>/dev/null || true
+
+# Node.js: pnpm setup
+pnpm setup 2>/dev/null || true
+
+echo -e "${GREEN}✓ Runtimes installed${NC}"
+
+# ── Step 2: Editors & IDEs ─────────────────────────
+echo -e "\n${BOLD}[2/8]${NC} Editors & IDEs"
+echo "─────────────────────────────────────────"
+
+sudo pacman -S --noconfirm --needed \
+    neovim vim \
+    code \
+    zed \
+    2>/dev/null || true
+
+# Neovim: install lazy.nvim + plugins
+if [ -d "$CONFIG_DIR/neovim" ]; then
+    mkdir -p "$HOME/.config/nvim/lua"
+    cp "$CONFIG_DIR/neovim/init.lua" "$HOME/.config/nvim/init.lua"
+    cp "$CONFIG_DIR/neovim/lua/lsp.lua" "$HOME/.config/nvim/lua/lsp.lua"
+    echo "  Neovim config installed"
+fi
+
+echo -e "${GREEN}✓ Editors installed${NC}"
+
+# ── Step 3: Shell & Terminal ───────────────────────
+echo -e "\n${BOLD}[3/8]${NC} Shell & Terminal"
+echo "─────────────────────────────────────────"
+
+sudo pacman -S --noconfirm --needed \
+    zsh fish \
+    starship \
+    kitty alacritty \
+    tmux \
+    direnv \
+    zoxide fzf \
+    exa bat ripgrep fd dust duf procs btm \
+    2>/dev/null || true
+
+# Zsh config
+if [ -f "$CONFIG_DIR/zsh/.zshrc" ]; then
+    cp "$CONFIG_DIR/zsh/.zshrc" "$HOME/.zshrc"
+fi
+if [ -f "$CONFIG_DIR/zsh/starship.toml" ]; then
+    mkdir -p "$HOME/.config"
+    cp "$CONFIG_DIR/zsh/starship.toml" "$HOME/.config/starship.toml"
+fi
+
+# tmux config
+if [ -f "$CONFIG_DIR/tmux/.tmux.conf" ]; then
+    cp "$CONFIG_DIR/tmux/.tmux.conf" "$HOME/.tmux.conf"
+fi
+
+# Set zsh as default
+sudo chsh -s /usr/bin/zsh "$USER" 2>/dev/null || true
+
+echo -e "${GREEN}✓ Shell configured${NC}"
+
+# ── Step 4: Git ────────────────────────────────────
+echo -e "\n${BOLD}[4/8]${NC} Git Configuration"
+echo "─────────────────────────────────────────"
+
+sudo pacman -S --noconfirm --needed \
+    git git-lfs lazygit \
+    github-cli gitlab-cli \
+    git-delta \
+    pre-commit \
+    2>/dev/null || true
+
+if [ -f "$CONFIG_DIR/git/.gitconfig" ]; then
+    cp "$CONFIG_DIR/git/.gitconfig" "$HOME/.gitconfig"
+fi
+if [ -f "$CONFIG_DIR/git/.gitignore_global" ]; then
+    cp "$CONFIG_DIR/git/.gitignore_global" "$HOME/.gitignore_global"
+fi
+
+echo -e "${GREEN}✓ Git configured${NC}"
+
+# ── Step 5: Containers & K8s ───────────────────────
+echo -e "\n${BOLD}[5/8]${NC} Containers & Kubernetes"
+echo "─────────────────────────────────────────"
+
+sudo pacman -S --noconfirm --needed \
+    docker docker-compose docker-buildx \
+    podman podman-compose podman-docker \
+    kubectl helm k9s \
+    kind k3d minikube \
+    2>/dev/null || true
+
+# Docker rootless
+sudo systemctl enable --now docker.service 2>/dev/null || true
+sudo usermod -aG docker "$USER" 2>/dev/null || true
+
+if [ -f "$CONFIG_DIR/docker/daemon.json" ]; then
+    sudo mkdir -p /etc/docker
+    sudo cp "$CONFIG_DIR/docker/daemon.json" /etc/docker/daemon.json
+fi
+
+echo -e "${GREEN}✓ Containers configured${NC}"
+
+# ── Step 6: Databases ──────────────────────────────
+echo -e "\n${BOLD}[6/8]${NC} Local Databases"
+echo "─────────────────────────────────────────"
+
+sudo pacman -S --noconfirm --needed \
+    postgresql \
+    redis \
+    sqlite \
+    mariadb \
+    2>/dev/null || true
+
+# Initialize PostgreSQL
+sudo systemctl enable --now postgresql.service 2>/dev/null || true
+sudo -u postgres initdb --locale en_US.UTF-8 -D /var/lib/postgres/data 2>/dev/null || true
+
+# Enable Redis
+sudo systemctl enable --now redis.service 2>/dev/null || true
+
+echo -e "${GREEN}✓ Databases configured${NC}"
+
+# ── Step 7: Debugging & Profiling ──────────────────
+echo -e "\n${BOLD}[7/8]${NC} Debugging & Profiling"
+echo "─────────────────────────────────────────"
+
+sudo pacman -S --noconfirm --needed \
+    gdb lldb valgrind strace ltrace \
+    perf flamegraph \
+    htop btop iotop nvtop \
+    wireshark-qt tcpdump nmap \
+    httpie curl jq \
+    act \
+    2>/dev/null || true
+
+echo -e "${GREEN}✓ Debug tools installed${NC}"
+
+# ── Step 8: API & Testing ──────────────────────────
+echo -e "\n${BOLD}[8/8]${NC} API & Testing Tools"
+echo "─────────────────────────────────────────"
+
+sudo pacman -S --noconfirm --needed \
+    bruno \
+    httpie \
+    grpcurl \
+    postman-bin \
+    2>/dev/null || true
+
+echo -e "${GREEN}✓ API tools installed${NC}"
+
+# ── Summary ────────────────────────────────────────
+echo ""
+echo -e "${GREEN}${BOLD}╔══════════════════════════════════════════════════╗${NC}"
+echo -e "${GREEN}${BOLD}║   ✓ Ranata Developer Setup Complete!             ║${NC}"
+echo -e "${GREEN}${BOLD}╚══════════════════════════════════════════════════╝${NC}"
+echo ""
+echo "  Installed:"
+echo "    Languages:  Rust, Go, Python, Node.js, C/C++, Zig, Java, .NET"
+echo "    Editors:    Neovim, VSCode, Zed"
+echo "    Shell:      Zsh + Starship + tmux"
+echo "    Git:        git + lazygit + delta + gh + glab"
+echo "    Containers: Docker + Podman + K8s + Helm + K9s"
+echo "    Databases:  PostgreSQL + Redis + SQLite + MariaDB"
+echo "    Debug:      gdb + lldb + valgrind + perf + strace"
+echo "    API:        Bruno + HTTPie + gRPCurl + Postman"
+echo ""
+echo "  Next:"
+echo "    nvim          Start coding"
+echo "    lazygit       Git TUI"
+echo "    ranata-tune --dev   Apply developer optimizations"

@@ -1,0 +1,126 @@
+# Ranata OS — Starship Prompt Configuration
+# Minimal, fast, developer-focused
+# Path: ~/.config/starship.toml
+
+format = """
+[╭](purple)\
+$username\
+$hostname\
+$directory\
+$git_branch\
+$git_status\
+$git_commit\
+$git_state\
+$git_metrics\
+$fill\
+$nodejs\
+$rust\
+$golang\
+$python\
+$docker_context\
+$kubernetes\
+$nix_shell\
+$env_var\
+$jobs\
+$time\
+[╰](purple)\
+$character"""
+
+add_newline = true
+command_timeout = 500
+
+[character]
+success_symbol = "[❯](green)"
+error_symbol = "[❯](red)"
+vimcmd_symbol = "[❮](green)"
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+style = "cyan bold"
+format = "[$path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+symbol = " "
+style = "purple"
+format = "on [$symbol$branch]($style) "
+
+[git_status]
+conflicted = "⚡"
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇡${ahead_count}⇣${behind_count}"
+up_to_date = ""
+untracked = "?"
+stashed = "$"
+modified = "!"
+staged = "+"
+renamed = "»"
+deleted = "✗"
+style = "red"
+format = "[$all_status]($style) "
+
+[git_commit]
+tag_symbol = " 🏷 "
+commit_hash_length = 7
+style = "green"
+
+[nodejs]
+symbol = "⬢ "
+style = "green"
+format = "via [$symbol($version )]($style)"
+
+[rust]
+symbol = "🦀 "
+style = "red"
+format = "via [$symbol($version )]($style)"
+
+[golang]
+symbol = "🐹 "
+style = "cyan"
+format = "via [$symbol($version )]($style)"
+
+[python]
+symbol = "🐍 "
+style = "yellow"
+format = "via [$symbol($version )]($style)"
+
+[docker_context]
+symbol = "🐳 "
+style = "blue"
+format = "via [$symbol$context]($style) "
+
+[kubernetes]
+symbol = "☸ "
+style = "blue"
+format = "[$symbol$context]($style) "
+
+[fill]
+symbol = " "
+
+[time]
+disabled = false
+format = "[$time]($style) "
+style = "dimmed"
+time_format = "%H:%M"
+
+[username]
+show_always = false
+style_user = "green bold"
+style_root = "red bold"
+format = "[$user]($style) "
+
+[hostname]
+ssh_only = true
+style = "dimmed"
+format = "at [$hostname]($style) "
+
+[env_var]
+variable = "VENV"
+style = "yellow"
+format = "via [$env_value]($style) "
+
+[jobs]
+symbol = "⚙ "
+style = "purple"
+format = "[$symbol$number]($style) "
