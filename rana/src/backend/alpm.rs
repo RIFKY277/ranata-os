@@ -2,7 +2,7 @@
 // Only compiles on Arch Linux with `--features alpm`
 
 use crate::backend::Backend;
-use crate::package::{InstalledPackage, InstallReason, Package, SearchResult, Upgrade};
+use crate::package::{InstallReason, InstalledPackage, Package, SearchResult, Upgrade};
 use anyhow::{anyhow, Result};
 
 pub struct AlpmBackend {
@@ -44,14 +44,24 @@ impl Backend for AlpmBackend {
                 size: pkg.isize() as u64,
                 url: pkg.url().unwrap_or("").to_string(),
                 depends: pkg.depends().iter().map(|d| d.name().to_string()).collect(),
-                provides: pkg.provides().iter().map(|d| d.name().to_string()).collect(),
-                conflicts: pkg.conflicts().iter().map(|d| d.name().to_string()).collect(),
+                provides: pkg
+                    .provides()
+                    .iter()
+                    .map(|d| d.name().to_string())
+                    .collect(),
+                conflicts: pkg
+                    .conflicts()
+                    .iter()
+                    .map(|d| d.name().to_string())
+                    .collect(),
             });
 
             // Add unresolved deps to the queue
             for dep in pkg.depends() {
                 let dep_name = dep.name().to_string();
-                if !resolved.iter().any(|p| p.name == dep_name || p.provides.contains(&dep_name))
+                if !resolved
+                    .iter()
+                    .any(|p| p.name == dep_name || p.provides.contains(&dep_name))
                 {
                     to_resolve.push(dep_name);
                 }
@@ -191,13 +201,24 @@ impl Backend for AlpmBackend {
         Ok(Package {
             name: pkg.name().to_string(),
             version: pkg.version().to_string(),
-            repo: pkg.db().map(|d| d.name().to_string()).unwrap_or_else(|| "local".into()),
+            repo: pkg
+                .db()
+                .map(|d| d.name().to_string())
+                .unwrap_or_else(|| "local".into()),
             description: pkg.desc().unwrap_or("").to_string(),
             size: pkg.isize() as u64,
             url: pkg.url().unwrap_or("").to_string(),
             depends: pkg.depends().iter().map(|d| d.name().to_string()).collect(),
-            provides: pkg.provides().iter().map(|d| d.name().to_string()).collect(),
-            conflicts: pkg.conflicts().iter().map(|d| d.name().to_string()).collect(),
+            provides: pkg
+                .provides()
+                .iter()
+                .map(|d| d.name().to_string())
+                .collect(),
+            conflicts: pkg
+                .conflicts()
+                .iter()
+                .map(|d| d.name().to_string())
+                .collect(),
         })
     }
 
@@ -236,7 +257,10 @@ impl Backend for AlpmBackend {
             for entry in std::fs::read_dir(&cache_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.extension().map_or(false, |e| e == "tar" || e == "xz" || e == "zst") {
+                if path
+                    .extension()
+                    .map_or(false, |e| e == "tar" || e == "xz" || e == "zst")
+                {
                     if let Ok(meta) = entry.metadata() {
                         freed += meta.len();
                         if aggressive {
@@ -254,7 +278,10 @@ impl Backend for AlpmBackend {
                 if freed > 0 { "all" } else { "0" }
             ))
         } else {
-            Ok(format!("{:.1} MB available to clean", freed as f64 / 1_000_000.0))
+            Ok(format!(
+                "{:.1} MB available to clean",
+                freed as f64 / 1_000_000.0
+            ))
         }
     }
 }

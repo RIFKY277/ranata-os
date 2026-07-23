@@ -41,6 +41,7 @@ pub struct SearchResult {
 pub struct InstalledPackage {
     pub name: String,
     pub version: String,
+    #[allow(dead_code)]
     pub size: u64,
     pub reason: InstallReason,
 }

@@ -5,7 +5,7 @@ use crate::package::Package;
 use anyhow::Result;
 use futures::stream::{self, StreamExt};
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// Maximum concurrent downloads
@@ -51,7 +51,7 @@ pub async fn fetch_packages(packages: &[Package]) -> Result<()> {
 async fn download_package(
     client: &reqwest::Client,
     pkg: &Package,
-    cache_dir: &PathBuf,
+    cache_dir: &Path,
     multi: &MultiProgress,
 ) -> Result<()> {
     let filename = format!("{}-{}-x86_64.pkg.tar.zst", pkg.name, pkg.version);

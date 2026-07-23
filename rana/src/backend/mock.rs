@@ -1,7 +1,7 @@
 // Mock backend — for development/testing on non-Arch systems
 
 use crate::backend::Backend;
-use crate::package::{InstalledPackage, InstallReason, Package, SearchResult, Upgrade};
+use crate::package::{InstallReason, InstalledPackage, Package, SearchResult, Upgrade};
 use anyhow::Result;
 
 pub struct MockBackend;
@@ -119,7 +119,9 @@ impl Backend for MockBackend {
 
             // Add dependencies
             for dep in &pkg.depends {
-                if !resolved.iter().any(|p: &Package| p.name == *dep || p.provides.contains(dep))
+                if !resolved
+                    .iter()
+                    .any(|p: &Package| p.name == *dep || p.provides.contains(dep))
                 {
                     if let Some(dep_pkg) = available.iter().find(|p| p.name == *dep) {
                         resolved.push(dep_pkg.clone());
@@ -192,7 +194,10 @@ impl Backend for MockBackend {
         let query = query.to_lowercase();
         Ok(Self::mock_packages()
             .into_iter()
-            .filter(|p| p.name.to_lowercase().contains(&query) || p.description.to_lowercase().contains(&query))
+            .filter(|p| {
+                p.name.to_lowercase().contains(&query)
+                    || p.description.to_lowercase().contains(&query)
+            })
             .map(|p| SearchResult {
                 name: p.name,
                 repo: p.repo,

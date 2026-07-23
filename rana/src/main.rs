@@ -6,8 +6,8 @@
 //                              →  download.rs (parallel HTTP)
 //                              →  output.rs (progress bars, colors)
 
-mod cli;
 mod backend;
+mod cli;
 mod download;
 mod output;
 mod package;
@@ -21,10 +21,16 @@ async fn main() -> Result<()> {
     let cli = cli::build();
 
     match cli.command {
-        Commands::Install { packages, noconfirm } => {
+        Commands::Install {
+            packages,
+            noconfirm,
+        } => {
             cmd_install(&packages, noconfirm).await?;
         }
-        Commands::Remove { packages, recursive } => {
+        Commands::Remove {
+            packages,
+            recursive,
+        } => {
             cmd_remove(&packages, recursive).await?;
         }
         Commands::Update { sync_only } => {
@@ -100,20 +106,26 @@ async fn cmd_update(sync_only: bool) -> Result<()> {
 
     output::info(&format!("{} package(s) to upgrade", upgrades.len()));
     for pkg in &upgrades {
-        println!("  {} {} → {}", pkg.name, pkg.current_version, pkg.new_version);
+        println!(
+            "  {} {} → {}",
+            pkg.name, pkg.current_version, pkg.new_version
+        );
     }
 
-    let pkg_list: Vec<Package> = upgrades.iter().map(|u| Package {
-        name: u.name.clone(),
-        version: u.new_version.clone(),
-        repo: u.repo.clone(),
-        description: String::new(),
-        size: u.size,
-        url: u.url.clone(),
-        depends: vec![],
-        provides: vec![],
-        conflicts: vec![],
-    }).collect();
+    let pkg_list: Vec<Package> = upgrades
+        .iter()
+        .map(|u| Package {
+            name: u.name.clone(),
+            version: u.new_version.clone(),
+            repo: u.repo.clone(),
+            description: String::new(),
+            size: u.size,
+            url: u.url.clone(),
+            depends: vec![],
+            provides: vec![],
+            conflicts: vec![],
+        })
+        .collect();
     let spinner = output::spinner("Downloading updates...");
     download::fetch_packages(&pkg_list).await?;
     spinner.finish_with_message("Updates downloaded");
@@ -159,7 +171,10 @@ async fn cmd_info(packages: &[String]) -> Result<()> {
     for pkg_name in packages {
         match backend.info(pkg_name) {
             Ok(info) => {
-                println!("{}", colored::Colorize::bold(colored::Colorize::cyan(info.name.as_str())));
+                println!(
+                    "{}",
+                    colored::Colorize::bold(colored::Colorize::cyan(info.name.as_str()))
+                );
                 println!("  Version    : {}", info.version);
                 println!("  Repository : {}", info.repo);
                 println!("  Size       : {}", info.size);
@@ -190,7 +205,11 @@ async fn cmd_list(explicit: bool) -> Result<()> {
 
     output::info(&format!("{} installed package(s)", packages.len()));
     for pkg in &packages {
-        println!("  {} {}", pkg.name, colored::Colorize::dimmed(pkg.version.as_str()));
+        println!(
+            "  {} {}",
+            pkg.name,
+            colored::Colorize::dimmed(pkg.version.as_str())
+        );
     }
     Ok(())
 }
