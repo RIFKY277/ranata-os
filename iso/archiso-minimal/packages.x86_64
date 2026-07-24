@@ -7,7 +7,6 @@ base-devel
 linux-cachyos
 linux-cachyos-headers
 linux-firmware
-cachyos-firmware
 
 # Kernel & hardware
 amd-ucode
@@ -21,9 +20,7 @@ zram-generator
 
 # Boot & init
 systemd
-systemd-boot
 mkinitcpio
-plymouth
 cryptsetup
 
 # Networking
@@ -55,7 +52,7 @@ fastfetch
 ripgrep
 fd
 bat
-exa
+eza
 fzf
 jq
 unzip
@@ -109,7 +106,4 @@ ttf-jetbrains-mono
 ttf-nerd-fonts-symbols
 
 # Installer
-calamares
-
-# Rana tools
-rana-base
+cachyos-calamares
