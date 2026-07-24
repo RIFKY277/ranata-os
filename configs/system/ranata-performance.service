@@ -1,0 +1,42 @@
+# Ranata OS Full — Additional systemd services
+# Path: /etc/systemd/system/
+
+# ── ananicy-cpp (auto process priority) ───────────
+[Unit]
+Description=Ananicy Cpp — Auto nice daemon
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ananicy-cpp
+Restart=always
+Nice=-10
+
+[Install]
+WantedBy=multi-user.target
+
+# ── preload (adaptive readahead) ──────────────────
+[Unit]
+Description=Preload — Adaptive readahead daemon
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/preload
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+
+# ── nohang (OOM prevention) ───────────────────────
+[Unit]
+Description=Nohang — OOM prevention daemon
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/nohang
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

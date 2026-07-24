@@ -1,0 +1,69 @@
+# Ranata OS Full — Additional: system polish & performance
+# Add these to packages.x86_64 for Full variant
+
+# System performance
+ananicy-cpp
+irqbalance
+preload
+nohang
+earlyoom
+haveged
+
+# Filesystem tools
+duperemove
+compsize
+snapper
+snap-pac
+
+# Fonts & rendering
+noto-fonts-cjk
+noto-fonts-extra
+ttf-firacode-nerd
+ttf-cascadia-code
+freetype2
+fontconfig
+
+# Audio
+easyeffects
+pulseeffects-legacy
+
+# GUI polish
+qt5-imageformats
+qt6-imageformats
+kvantum
+kvantum-theme-catppuccin
+lightly-qt
+qt5ct
+qt6ct
+
+# Wallpaper & screenshots
+swaybg
+swaylock-effects
+grim
+slurp
+wf-recorder
+wl-clipboard
+
+# File manager
+thunar
+thunar-archive-plugin
+gvfs
+
+# Archive
+file-roller
+unrar
+
+# Disk
+gnome-disk-utility
+gparted
+
+# System monitor
+gnome-system-monitor
+mission-center
+
+# Calculator
+gnome-calculator
+
+# Image viewer
+imv
+feh
