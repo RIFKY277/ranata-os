@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#===========================================================
+# ranata-ai-install — CLI installer for Ranata AI
+#===========================================================
+# No GUI. No Calamares. Just partition → format → install → boot.
+# Designed for AI agents to self-install or humans to run once.
+#===========================================================
+set -euo pipefail
+
+GREEN='\033[0;32m' CYAN='\033[0;36m' RED='\033[0;31m'
+BOLD='\033[1m' NC='\033[0m'
+
+echo -e "${CYAN}${BOLD}Ranata AI — CLI Installer${NC}"
+echo ""
+
+DISK="${1:-}"
+if [ -z "$DISK" ]; then
+    echo "Available disks:"
+    lsblk -d -o NAME,SIZE,MODEL | grep -v loop
+    echo ""
+    echo "Usage: ranata-ai-install /dev/nvme0n1"
+    exit 1
+fi
+
+if [ ! -b "$DISK" ]; then
+    echo -e "${RED}ERROR: $DISK is not a block device${NC}"
+    exit 1
+fi
+
+echo -e "${CYAN}Target: $DISK${NC}"
+echo -e "${RED}${BOLD}WARNING: This will ERASE all data on $DISK${NC}"
+read -rp "Continue? [y/N] " confirm
+[ "$confirm" != "y" ] && [ "$confirm" != "Y" ] && exit 0
+
+# Partition
+echo -e "\n${CYAN}[1/4] Partitioning...${NC}"
+parted -s "$DISK" mklabel gpt
+parted -s "$DISK" mkpart ESP fat32 1MiB 1025MiB
+parted -s "$DISK" set 1 esp on
+parted -s "$DISK" mkpart primary btrfs 1025MiB 100%
+
+# Format
+echo -e "${CYAN}[2/4] Formatting...${NC}"
+mkfs.fat -F32 "${DISK}p1" 2>/dev/null || mkfs.fat -F32 "${DISK}1"
+mkfs.btrfs -f -L ranata "${DISK}p2" 2>/dev/null || mkfs.btrfs -f -L ranata "${DISK}2"
+
+# Mount
+echo -e "${CYAN}[3/4] Installing system...${NC}"
+PART1="${DISK}p1"; PART2="${DISK}p2"
+[ ! -b "$PART1" ] && PART1="${DISK}1"
+[ ! -b "$PART2" ] && PART2="${DISK}2"
+
+mount -o compress=zstd,noatime "$PART2" /mnt
+mkdir -p /mnt/boot
+mount "$PART1" /mnt/boot
+
+# Pacstrap base
+pacstrap /mnt base base-devel linux-cachyos linux-cachyos-headers linux-firmware \
+    systemd systemd-boot networkmanager zsh sudo neovim git curl \
+    ollama qdrant redis python python-pip 2>/dev/null
+
+# Fstab
+genfstab -U /mnt >> /mnt/etc/fstab
+
+# Bootloader
+arch-chroot /mnt bootctl install
+cat > /mnt/boot/loader/loader.conf << 'EOF'
+timeout 2
+default ranata-ai.conf
+editor no
+EOF
+cat > /mnt/boot/loader/entries/ranata-ai.conf << 'EOF'
+title Ranata AI
+linux /vmlinuz-linux-cachyos
+initrd /intel-ucode.img
+initrd /amd-ucode.img
+initrd /initramfs-linux-cachyos.img
+options root=LABEL=ranata rw quiet zswap.enabled=1 zswap.compressor=zstd
+EOF
+
+# Hostname
+echo "ranata-ai" > /mnt/etc/hostname
+
+# Root password
+echo -e "${CYAN}[4/4] Set root password...${NC}"
+arch-chroot /mnt passwd
+
+# Enable services
+arch-chroot /mnt systemctl enable NetworkManager
+arch-chroot /mnt systemctl enable sshd
+arch-chroot /mnt systemctl enable ollama
+arch-chroot /mnt systemctl enable qdrant
+arch-chroot /mnt systemctl enable redis
+arch-chroot /mnt systemctl enable systemd-boot-update
+
+umount -R /mnt
+
+echo ""
+echo -e "${GREEN}${BOLD}✓ Ranata AI installed!${NC}"
+echo "  Reboot, then run: ranata-ai-setup"

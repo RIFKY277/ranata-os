@@ -1,6 +1,6 @@
 #===========================================================
-# Ranata AI — OS for AI Agents (headless, agent-native)
-# No GUI. No desktop. Just AI infrastructure.
+# Ranata AI — OS for AI Agents (headless, minimal)
+# No GUI. No desktop. No installer GUI. Just agent infra.
 #===========================================================
 # Base system
 base
@@ -9,23 +9,21 @@ linux-cachyos
 linux-cachyos-headers
 linux-firmware
 cachyos-firmware
-
-# Kernel & hardware
 amd-ucode
 intel-ucode
+
+# Storage
 btrfs-progs
 dosfstools
 e2fsprogs
-ntfs-3g
 zram-generator
 
-# Boot & init
+# Boot
 systemd
 systemd-boot
 mkinitcpio
-cryptsetup
 
-# Networking (agent needs internet)
+# Network (agents need API access)
 networkmanager
 iwd
 openssh
@@ -33,13 +31,13 @@ wget
 curl
 rsync
 
-# Shell (CLI-only, no DE)
+# Shell (CLI only)
 zsh
 bash-completion
 tmux
 starship
 
-# Utilities
+# CLI tools
 sudo
 nano
 vim
@@ -57,15 +55,14 @@ fzf
 jq
 unzip
 p7zip
+httpie
 
 # ── AI Agent Stack ─────────────────────────────
-# Python
 python
 python-pip
 python-pipx
 python-uv
 python-numpy
-python-scipy
 python-pandas
 
 # Deep Learning
@@ -82,13 +79,10 @@ python-httpx
 
 # Transformers
 python-transformers
-python-diffusers
 python-accelerate
 python-peft
 python-datasets
 python-tokenizers
-python-sentencepiece
-python-tiktoken
 
 # Agent Frameworks
 python-langchain
@@ -98,7 +92,7 @@ python-llama-index
 python-crewai
 python-autogen
 
-# MCP (Model Context Protocol)
+# MCP Protocol
 python-mcp
 python-fastapi
 python-uvicorn
@@ -108,27 +102,15 @@ python-sse-starlette
 qdrant
 python-chromadb
 python-qdrant-client
-python-redis
 redis
+python-redis
 
-# MLOps
+# Monitoring
 python-mlflow
-python-wandb
-
-# Web Dashboard (optional, for human monitoring)
-python-gradio
-python-streamlit
-
-# API
-httpie
 
 # CUDA
 cuda
 cudnn
 
-# Installer (CLI)
-calamares
-
-# Rana tools
+# Rana
 rana-base
-rana-ai

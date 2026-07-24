@@ -23,4 +23,5 @@ file_permissions=(
   ["/usr/local/bin/rana"]="0:0:755"
   ["/usr/local/bin/ranata-agent"]="0:0:755"
   ["/usr/local/bin/ranata-ai-setup"]="0:0:755"
+  ["/usr/local/bin/ranata-ai-install"]="0:0:755"
 )

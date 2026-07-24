@@ -58,10 +58,10 @@ Ranata OS is an Arch Linux-based distribution optimized for **gaming** and **sof
 
 | | Full | Minimal | AI |
 |---|------|---------|-----|
-| **Desktop** | Hyprland + KDE Plasma | Hyprland only | None (headless) |
-| **ISO size** | ~2.5 GB | ~1.0 GB | ~2.0 GB |
-| **Install size** | ~15 GB | ~8 GB | ~12 GB |
-| **RAM idle** | ~1.5 GB | ~800 MB | ~1 GB |
+| **Desktop** | Hyprland + KDE Plasma | Hyprland only | None (headless CLI) |
+| **ISO size** | ~2.5 GB | ~1.0 GB | ~1.5 GB |
+| **Install size** | ~15 GB | ~8 GB | ~8 GB |
+| **RAM idle** | ~1.5 GB | ~800 MB | ~400 MB |
 | **Target** | Daily driver + gaming + dev | Gaming-focused, lightweight | AI agent infrastructure |
 
 ```bash
