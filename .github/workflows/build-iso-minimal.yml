@@ -6,14 +6,10 @@ on:
     paths:
       - 'iso/**'
       - 'packages/**'
-      - 'configs/**'
       - '.github/workflows/build-iso-minimal.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:
-
-env:
-  ARTIFACT_DIR: iso/out/minimal
 
 jobs:
   build:
@@ -28,18 +24,27 @@ jobs:
           pacman -S --noconfirm \
             archiso base-devel git \
             squashfs-tools libisoburn \
-            mtools dosfstools syslinux rsync
+            mtools dosfstools
 
       - uses: actions/checkout@v4
 
-      - name: Sync airootfs from full
-        run: |
-          if [ ! -f iso/archiso-minimal/airootfs/etc/os-release ]; then
-            cp -a iso/archiso/airootfs iso/archiso-minimal/
-          fi
-
       - name: Build ISO
         run: |
+          # Create minimal airootfs (only what pacstrap doesn't install)
+          mkdir -p iso/archiso-minimal/airootfs/etc
+          mkdir -p iso/archiso-minimal/airootfs/usr/local/bin
+          mkdir -p iso/archiso-minimal/airootfs/root
+
+          # Only copy custom files, not system files that conflict
+          cp iso/archiso/airootfs/etc/hostname iso/archiso-minimal/airootfs/etc/
+          cp iso/archiso/airootfs/etc/hosts iso/archiso-minimal/airootfs/etc/
+          cp iso/archiso/airootfs/etc/os-release iso/archiso-minimal/airootfs/etc/
+          cp iso/archiso/airootfs/etc/pacman.conf iso/archiso-minimal/airootfs/etc/
+          cp iso/archiso/airootfs/etc/sysctl.d/99-ranata.conf iso/archiso-minimal/airootfs/etc/sysctl.d/ 2>/dev/null || true
+          cp iso/archiso/airootfs/etc/modprobe.d/ranata.conf iso/archiso-minimal/airootfs/etc/modprobe.d/ 2>/dev/null || true
+          cp iso/archiso/airootfs/usr/local/bin/rana iso/archiso-minimal/airootfs/usr/local/bin/ 2>/dev/null || true
+          cp iso/archiso/airootfs/root/.zshrc iso/archiso-minimal/airootfs/root/ 2>/dev/null || true
+
           mkdir -p iso/out/minimal
           mkarchiso -v -w /tmp/ranata-archiso -o iso/out/minimal iso/archiso-minimal
 
